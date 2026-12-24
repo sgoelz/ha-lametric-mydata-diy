@@ -1,9 +1,8 @@
-import sys
+"""Fixtures for file feed tests."""
 
 import pytest
 
-if sys.platform == "darwin":
 
-    @pytest.fixture
-    def mock_bluetooth_adapters():
-        """The HA test plugin patches a Linux-only Bluetooth helper."""
+@pytest.fixture
+def mock_bluetooth_adapters():
+    """Skip the plugin's unrelated patch of the removed habluetooth recover_adapter."""
