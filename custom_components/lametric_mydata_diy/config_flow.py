@@ -369,7 +369,9 @@ class LaMetricMyDataDIYOptionsFlow(config_entries.OptionsFlow):
         """Manage general options."""
         errors: dict[str, str] = {}
 
-        defaults = _defaults_from_mapping(self._config_entry.options or self._config_entry.data)
+        defaults = _defaults_from_mapping(
+            {**self._config_entry.data, **self._config_entry.options}
+        )
 
         if user_input is not None:
             try:
@@ -402,7 +404,9 @@ class LaMetricMyDataDIYOptionsFlow(config_entries.OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
         """Manage frame options."""
-        defaults = _defaults_from_mapping(self._config_entry.options or self._config_entry.data)
+        defaults = _defaults_from_mapping(
+            {**self._config_entry.data, **self._config_entry.options}
+        )
         if self._pending_options is None:
             self._pending_options = dict(defaults)
 
