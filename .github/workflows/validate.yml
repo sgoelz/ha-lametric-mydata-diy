@@ -50,3 +50,11 @@ jobs:
 
       - name: Compile integration
         run: python -m compileall custom_components/lametric_mydata_diy
+
+      - name: Check release metadata
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            python scripts/check_release.py "$GITHUB_REF_NAME"
+          else
+            python scripts/check_release.py
+          fi
