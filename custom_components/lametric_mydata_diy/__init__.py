@@ -67,6 +67,7 @@ from .util import (
     format_power,
     normalize_current,
     normalize_energy_to_wh,
+    normalize_power_to_w,
     normalize_temperature,
     normalize_voltage,
     parse_float,
@@ -97,8 +98,9 @@ def _format_value(state: State | None, value_format: str) -> str:
         return dt_util.now().strftime("%H:%M")
 
     if value_format == FORMAT_POWER:
-        watts = parse_float(raw, 0.0)
-        return format_power(watts)
+        unit = state.attributes.get("unit_of_measurement") if state else None
+        watts = normalize_power_to_w(raw, unit)
+        return format_power(watts) if watts is not None else "--"
 
     if value_format == FORMAT_PERCENT:
         percent = parse_float(raw, -1.0)

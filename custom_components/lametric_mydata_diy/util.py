@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 import unicodedata
 from typing import Any
@@ -10,9 +11,22 @@ from typing import Any
 def parse_float(raw: str | None, default: float | None = 0.0) -> float | None:
     """Parse a float from a Home Assistant state string."""
     try:
-        return float(str(raw).replace(",", "."))
+        value = float(str(raw).replace(",", "."))
+        return value if math.isfinite(value) else default
     except (TypeError, ValueError):
         return default
+
+
+def normalize_power_to_w(raw: str | None, unit: Any) -> float | None:
+    """Convert explicit SI power units, preserving legacy unitless watts."""
+    factor = {"": 1, "W": 1, "kW": 1000, "MW": 1_000_000, "mW": 0.001}.get(
+        str(unit or "").strip()
+    )
+    value = parse_float(raw, None)
+    if value is None or factor is None:
+        return None
+    watts = value * factor
+    return watts if math.isfinite(watts) else None
 
 
 def normalize_energy_to_wh(raw: str | None, unit: Any) -> float | None:
