@@ -697,7 +697,7 @@ class LaMetricDisplays extends HTMLElement {
         n === 1 ? "1 Nachkommastelle" : n + " Nachkommastellen",
         n + " decimals",
       );
-    return `<div class="actions" style="justify-content:space-between"><h2>${t("Vorschau", "Preview")}</h2><small>${this.index + 1} / ${this.rows.length}</small></div><div class="screen" aria-live="polite"></div><small id="image-status" role="status"></small>
+    return `<div class="actions" style="justify-content:space-between"><h2>${t("Vorschau", "Preview")}</h2><small>${this.index + 1} / ${this.rows.length}</small></div><div class="screen" aria-live="polite"></div><small id="visibility-status" role="status"></small><small id="image-status" role="status"></small>
  <div class="actions">${b("source", esc(this.name(r)) + " ▾", "outline")}<small>${!clock ? esc(r.entity_id) : ""}</small></div>
  <div class="pair">${this.field("duration", t("Dauer in Sekunden", "Duration in seconds"), r.duration / 1000, 'type="number" step=".5" min="1" max="10" required')}${clock ? "" : this.select("format", t("Zahlenformat", "Format"), formats, r.format)}</div>
  <div class="actions split"><h2>${t("Symbol", "Icon")}</h2>${b("gallery", this.gallery ? t("Schließen", "Close") : t("Symbole durchsuchen", "Browse icons"), "outline")}</div>
@@ -709,6 +709,18 @@ class LaMetricDisplays extends HTMLElement {
  ${clock ? "" : this.select("hide_when", t("Ausblenden", "Hide"), { never: t("Nie", "Never"), zero: t("Bei Null", "When zero"), empty: t("Ohne Wert", "When empty"), zero_or_empty: t("Bei Null oder ohne Wert", "When zero or empty") }, r.hide_when)}
  <label><input data-field="enabled" type="checkbox" ${r.enabled ? "checked" : ""}>${t("Anzeige aktiv", "Enabled")}</label></details>
  <div class="actions split">${b("reset", t("Anzeige zurücksetzen", "Reset display"))}${b("remove", t("Entfernen", "Remove"), "danger")}</div>`;
+  }
+  hiddenReason(row) {
+    const { t } = this;
+    if (!row.enabled)
+      return t("Auf der Uhr ausgeblendet · Anzeige deaktiviert", "Hidden on the clock · Display disabled");
+    if (!row.entity_id)
+      return t("Auf der Uhr ausgeblendet · Keine Quelle", "Hidden on the clock · No source");
+    const state = this.h.states[row.entity_id]?.state?.trim().toLowerCase();
+    const empty = !state || ["unknown", "unavailable", "none", "null"].includes(state);
+    if (row.hide_when === "zero" || (row.hide_when === "zero_or_empty" && !empty))
+      return t("Auf der Uhr ausgeblendet · Wert ist 0", "Hidden on the clock · Value is zero");
+    return t("Auf der Uhr ausgeblendet · Kein Messwert", "Hidden on the clock · No reading");
   }
   refresh() {
     const { t } = this;
@@ -729,12 +741,22 @@ class LaMetricDisplays extends HTMLElement {
           t("Vorschau nicht verfügbar", "Preview unavailable")
         )
           this.status();
-        frames.forEach((f, i) => {
-          this.$("#r" + i).textContent = f
-            ? f.text + " · " + f.duration / 1000 + " s"
+        // Render a temporary copy only for the editor. Keep the actual feed and list filtered.
+        let sample;
+        if (this.row && !frames[this.index]) {
+          const row = { ...this.row, enabled: true, hide_when: "never" };
+          const result = await this.api("preview", { rows: [row] });
+          if (version !== this.epoch) return;
+          sample = result.frames[0] ?? { text: "--", icon: row.icon };
+        }
+        frames.forEach((visible, i) => {
+          this.$("#r" + i).textContent = visible
+            ? visible.text + " · " + visible.duration / 1000 + " s"
             : t("Ausgeblendet", "Hidden");
           if (i !== this.index) return;
-          const id = f?.icon,
+          const f = visible ?? sample;
+          this.$("#visibility-status").textContent = visible ? "" : this.hiddenReason(this.row);
+          const id = f.icon,
             src = this.images.get(id);
           const load = this.opted || this.gallery;
           const missing = id && !src;
@@ -753,9 +775,7 @@ class LaMetricDisplays extends HTMLElement {
           if (src && screen.querySelector("img")?.getAttribute("src") === src) {
             screen.querySelector("b").textContent = f.text;
           } else {
-            screen.innerHTML = f
-              ? icon + "<b>" + esc(f.text) + "</b>"
-              : "<em>" + t("Ausgeblendet", "Hidden") + "</em>";
+            screen.innerHTML = icon + "<b>" + esc(f.text) + "</b>";
           }
           if (src) this.rememberIcon(id, src);
           if (load && missing && !failed)
