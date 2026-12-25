@@ -264,7 +264,8 @@ the destination and force a refresh to retry or recreate a missing file.
 
 Run `python3 -m unittest discover -s tests` for the standalone tests.
 For Home Assistant integration tests use an isolated Python 3.14 environment
-with `pytest-homeassistant-custom-component==0.13.375` and run
+with `pytest-homeassistant-custom-component==0.13.375` and
+`home-assistant-frontend==20260930.5`. Run
 `python -m pytest --asyncio-mode=auto tests`.
 
 ## Refresh the feed manually
