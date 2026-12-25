@@ -9,7 +9,9 @@ three seconds, then the current time. All three share **one Poll URL**.
   Each sequence has its own Poll URL.
 
 > **Version guide**
-> This README covers [v0.6.0b1](https://github.com/sgoelz/ha-lametric-mydata-diy/releases/tag/v0.6.0b1), a pre-release with the **My displays** editor.
+> This branch includes changes since [v0.6.0b1](https://github.com/sgoelz/ha-lametric-mydata-diy/releases/tag/v0.6.0b1).
+> Theme colors, animated icons and previews of hidden readings are available
+> in the branch source. The original beta ZIP still shows static previews.
 > For the stable release, see the [v0.3.1 instructions](https://github.com/sgoelz/ha-lametric-mydata-diy/blob/v0.3.1/README.md).
 
 **Upgrading an existing installation?** Back up Home Assistant before trying
@@ -93,7 +95,10 @@ a sequence by name. Administrators can also open `/lametric-displays` directly.
 | View the URL or change delivery settings | Open **Sequence settings** using the gear next to the copy button |
 | Set up a separate rotation with its own URL | **Create another sequence** → name it → **Start sequence** |
 
-The preview updates as you edit. **Reset display** restores the selected
+The preview updates as you edit. You can preview a hidden reading and its
+icon while the clock skips it. The editor explains why it is hidden.
+
+**Reset display** restores the selected
 row's initial settings. **Discard** drops the entire draft. **Save** publishes
 the sequence. Save before reloading the browser. If another window saved
 first, reload to get the latest settings before reapplying your edits.
