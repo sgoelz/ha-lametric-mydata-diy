@@ -8,6 +8,8 @@ DOMAIN: Final = "lametric_mydata_diy"
 NAME: Final = "LaMetric My Data DIY"
 SERVICE_REFRESH: Final = "refresh"
 
+CONF_DELIVERY_MODE: Final = "delivery_mode"
+CONF_HTTP_SLUG: Final = "http_slug"
 CONF_PRESET: Final = "preset"
 CONF_TITLE: Final = "title"
 CONF_OUTPUT_PATH: Final = "output_path"
@@ -30,6 +32,7 @@ FORMAT_VOLTAGE: Final = "voltage"
 FORMAT_CURRENT: Final = "current"
 FORMAT_TIME: Final = "time"
 FORMAT_RAW: Final = "raw"
+NUMBER_FORMATS: Final = {f"number_{n}": n for n in range(4)}
 FORMAT_OPTIONS: Final = [
     FORMAT_POWER,
     FORMAT_PERCENT,
@@ -39,6 +42,7 @@ FORMAT_OPTIONS: Final = [
     FORMAT_CURRENT,
     FORMAT_TIME,
     FORMAT_RAW,
+    *NUMBER_FORMATS,
 ]
 
 HIDE_WHEN_NEVER: Final = "never"
@@ -73,6 +77,15 @@ PRESET_OPTIONS: Final = [
 
 DEFAULT_TIME_ICON: Final = 7645
 
+DELIVERY_MODE_FILE: Final = "file"
+DELIVERY_MODE_HTTP: Final = "http"
+DELIVERY_MODE_OPTIONS: Final = [
+    DELIVERY_MODE_FILE,
+    DELIVERY_MODE_HTTP,
+]
+DEFAULT_DELIVERY_MODE: Final = DELIVERY_MODE_FILE
+HTTP_VIEW_BASE: Final = "/api/lametric_mydata_diy"
+
 DEFAULT_OUTPUT_PATH: Final = "www/lametric/my_data_diy.json"
 DEFAULT_FRAME_COUNT: Final = 4
 MAX_FRAME_COUNT: Final = 8
@@ -81,10 +94,10 @@ DEFAULT_TITLE: Final = "LaMetric Feed"
 DEFAULT_FRAMES: Final = (
     {
         CONF_ENABLED: True,
-        CONF_ENTITY_ID: "sensor.total_dc_power",
-        CONF_ICON: 27464,
-        CONF_DURATION: 4000,
-        CONF_FORMAT: FORMAT_POWER,
+        CONF_ENTITY_ID: "",
+        CONF_ICON: 0,
+        CONF_DURATION: 3000,
+        CONF_FORMAT: FORMAT_RAW,
         CONF_CURRENT_TIME: False,
         CONF_HIDE_WHEN: HIDE_WHEN_NEVER,
         CONF_PREFIX: "",
@@ -92,10 +105,10 @@ DEFAULT_FRAMES: Final = (
     },
     {
         CONF_ENABLED: True,
-        CONF_ENTITY_ID: "sensor.battery_level",
-        CONF_ICON: 389,
+        CONF_ENTITY_ID: "",
+        CONF_ICON: 0,
         CONF_DURATION: 3000,
-        CONF_FORMAT: FORMAT_PERCENT,
+        CONF_FORMAT: FORMAT_RAW,
         CONF_CURRENT_TIME: False,
         CONF_HIDE_WHEN: HIDE_WHEN_NEVER,
         CONF_PREFIX: "",
@@ -103,10 +116,10 @@ DEFAULT_FRAMES: Final = (
     },
     {
         CONF_ENABLED: True,
-        CONF_ENTITY_ID: "sensor.skoda_enyaq_batteriestand",
-        CONF_ICON: 2809,
+        CONF_ENTITY_ID: "",
+        CONF_ICON: 0,
         CONF_DURATION: 3000,
-        CONF_FORMAT: FORMAT_PERCENT,
+        CONF_FORMAT: FORMAT_RAW,
         CONF_CURRENT_TIME: False,
         CONF_HIDE_WHEN: HIDE_WHEN_NEVER,
         CONF_PREFIX: "",
@@ -114,10 +127,10 @@ DEFAULT_FRAMES: Final = (
     },
     {
         CONF_ENABLED: True,
-        CONF_ENTITY_ID: "sensor.batteriestand",
-        CONF_ICON: 2818,
+        CONF_ENTITY_ID: "",
+        CONF_ICON: 0,
         CONF_DURATION: 3000,
-        CONF_FORMAT: FORMAT_PERCENT,
+        CONF_FORMAT: FORMAT_RAW,
         CONF_CURRENT_TIME: False,
         CONF_HIDE_WHEN: HIDE_WHEN_NEVER,
         CONF_PREFIX: "",

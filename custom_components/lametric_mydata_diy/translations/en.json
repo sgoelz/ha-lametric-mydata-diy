@@ -4,136 +4,229 @@
       "output_path_required": "Please enter an output path.",
       "output_path_must_be_inside_www": "The output path must be inside Home Assistant's www folder.",
       "output_path_must_end_with_json": "The output path must end with .json.",
-      "frame_count_invalid": "The frame count is invalid."
+      "http_slug_required": "Please enter an HTTP path slug.",
+      "http_slug_invalid": "The HTTP path slug must contain letters or numbers.",
+      "http_slug_not_unique": "This HTTP path slug is already used by another feed.",
+      "frame_count_invalid": "The frame count is invalid.",
+      "output_path_not_unique": "Another feed uses this file path.",
+      "output_path_invalid": "Check the file path under www.",
+      "choose_source": "Select at least one source or the clock.",
+      "too_many": "Not enough slots. Select fewer readings.",
+      "address_invalid": "Enter a reachable HA URL starting with http:// or https:// without a path.",
+      "invalid_icon": "Enter a whole number between 0 and 999999.",
+      "file_exists": "File already exists. Choose an unused path. Existing files are preserved.",
+      "write_failed": "Could not create the file. Check the path, free space and write permissions."
     },
     "step": {
-      "user": {
-        "title": "General settings",
-        "description": "Configure the feed name, file path and number of frames.",
+      "add": {
+        "title": "What should your LaMetric show?",
+        "description": "Choose readings or the time. Home Assistant builds a display that LaMetric fetches regularly. {left} slots left.",
         "data": {
-          "title": "Feed name",
-          "output_path": "Feed file path",
-          "frame_count": "Number of frames"
+          "sources": "Home Assistant readings",
+          "clock": "Add current time"
         }
       },
-      "frames": {
-        "title": "Frame settings",
-        "description": "Choose what each frame should display. To change the number of frames, close this dialog and reopen the setup.",
+      "rotation": {
+        "title": "Your display",
+        "description": "{draft}\n\n{count} of {total} visible. Select a row to change its source, icon or position.",
+        "menu_options": {
+          "row_1": "1. {row_1}",
+          "row_2": "2. {row_2}",
+          "row_3": "3. {row_3}",
+          "row_4": "4. {row_4}",
+          "row_5": "5. {row_5}",
+          "row_6": "6. {row_6}",
+          "row_7": "7. {row_7}",
+          "row_8": "8. {row_8}",
+          "add": "Add a reading",
+          "remove": "Remove a reading",
+          "connection": "Connect LaMetric",
+          "save": "Save changes",
+          "refresh": "Refresh readings"
+        },
+        "menu_option_descriptions": {
+          "row_1": "{detail_1}",
+          "row_2": "{detail_2}",
+          "row_3": "{detail_3}",
+          "row_4": "{detail_4}",
+          "row_5": "{detail_5}",
+          "row_6": "{detail_6}",
+          "row_7": "{detail_7}",
+          "row_8": "{detail_8}"
+        }
+      },
+      "empty": {
+        "title": "Your display",
+        "description": "{draft}\n\nNo readings are visible. Check sources and hiding rules.",
+        "menu_options": {
+          "row_1": "1. {row_1}",
+          "row_2": "2. {row_2}",
+          "row_3": "3. {row_3}",
+          "row_4": "4. {row_4}",
+          "row_5": "5. {row_5}",
+          "row_6": "6. {row_6}",
+          "row_7": "7. {row_7}",
+          "row_8": "8. {row_8}",
+          "add": "Add a reading",
+          "remove": "Remove a reading",
+          "connection": "Connect LaMetric",
+          "save": "Save changes",
+          "refresh": "Refresh readings"
+        },
+        "menu_option_descriptions": {
+          "row_1": "{detail_1}",
+          "row_2": "{detail_2}",
+          "row_3": "{detail_3}",
+          "row_4": "{detail_4}",
+          "row_5": "{detail_5}",
+          "row_6": "{detail_6}",
+          "row_7": "{detail_7}",
+          "row_8": "{detail_8}"
+        }
+      },
+      "remove": {
+        "title": "Remove a reading",
+        "description": "This change stays in your draft until saved.",
+        "data": {
+          "item": "Remove from rotation"
+        }
+      },
+      "edit": {
+        "title": "Edit reading",
+        "description": "![Example display]({display})\n\n{source} · {text}\n\n{reason}\n\n**Next** to preview · Apply or discard",
+        "data": {
+          "source": "What should the display show?",
+          "icon": "Icon",
+          "format": "Display format",
+          "duration": "How long is the reading visible?",
+          "position": "Order on the LaMetric",
+          "enabled": "Enabled"
+        },
         "sections": {
-          "frame_1": {
-            "name": "Frame 1",
+          "details": {
+            "name": "Visibility and extra text",
             "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
-            }
-          },
-          "frame_2": {
-            "name": "Frame 2",
-            "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
-            }
-          },
-          "frame_3": {
-            "name": "Frame 3",
-            "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
-            }
-          },
-          "frame_4": {
-            "name": "Frame 4",
-            "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
-            }
-          },
-          "frame_5": {
-            "name": "Frame 5",
-            "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
-            }
-          },
-          "frame_6": {
-            "name": "Frame 6",
-            "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
-            }
-          },
-          "frame_7": {
-            "name": "Frame 7",
-            "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
-            }
-          },
-          "frame_8": {
-            "name": "Frame 8",
-            "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
+              "hide_when": "Hide when",
+              "prefix": "Prefix",
+              "suffix": "Suffix or unit"
             }
           }
         }
+      },
+      "icon": {
+        "title": "Icon preview",
+        "description": "![Icon {icon}]({image})\n\n**Icon {icon}**",
+        "menu_options": {
+          "review": "Back to preview",
+          "edit": "Continue editing",
+          "discard": "Discard changes to this reading"
+        }
+      },
+      "connection": {
+        "title": "Connection",
+        "description": "LaMetric fetches readings from a URL. Who can access them?",
+        "menu_options": {
+          "file": "My Data DIY",
+          "http": "Authenticated client",
+          "rotation": "Back to display"
+        },
+        "menu_option_descriptions": {
+          "file": "For the LaMetric app. No login required.",
+          "http": "Only for clients that can authenticate with Home Assistant."
+        }
+      },
+      "file": {
+        "title": "My Data DIY",
+        "description": "Anyone who can reach the URL can read these values without signing in. This may include access outside your home network. Browsers may cache earlier readings.",
+        "data": {
+          "title": "Name",
+          "address": "Local Home Assistant address"
+        },
+        "sections": {
+          "advanced": {
+            "name": "Customize address",
+            "data": {
+              "address": "Local Home Assistant address",
+              "output_path": "File path under www"
+            }
+          }
+        },
+        "data_description": {
+          "address": "Include protocol and port if needed. Omit the path."
+        }
+      },
+      "confirm_file": {
+        "title": "Review address",
+        "description": "`{url}`\n\nAnyone who can reach the URL can read these values without signing in. This may include access outside your home network.\n\nIn the LaMetric app open **My Data DIY**, paste the address into **Poll URL** and select a poll interval.\n\n{warning}\n\nIf Home Assistant creates the www folder for the first time on save, restart Home Assistant once. Check that the URL returns JSON before connecting.",
+        "menu_options": {
+          "save": "Publish without authentication",
+          "connection": "Change connection",
+          "rotation": "Back to display"
+        }
+      },
+      "http": {
+        "title": "Authenticated access",
+        "description": "Every request requires HA authentication. Previous files remain accessible without signing in until removed.",
+        "data": {
+          "title": "Name",
+          "address": "Local Home Assistant address"
+        },
+        "sections": {
+          "advanced": {
+            "name": "Customize address",
+            "data": {
+              "address": "Local Home Assistant address",
+              "http_slug": "URL slug"
+            }
+          }
+        },
+        "data_description": {
+          "address": "Include protocol and port if needed. Omit the path."
+        }
+      },
+      "confirm_http": {
+        "title": "Review address",
+        "description": "`{url}`\n\nEvery request requires HA authentication. Previous files remain accessible without signing in until removed.\n\nUse the address with a client that supports HA authentication.\n\n{warning}",
+        "menu_options": {
+          "save": "Publish with authentication",
+          "connection": "Change connection",
+          "rotation": "Back to display"
+        }
+      },
+      "no_icon": {
+        "title": "Icon preview",
+        "description": "**Icon {icon}**\n\nImage unavailable. Your ID is unchanged. [Open gallery]({gallery})",
+        "menu_options": {
+          "review": "Back to preview",
+          "edit": "Continue editing",
+          "discard": "Discard changes to this reading"
+        }
+      },
+      "custom_icon": {
+        "title": "Custom icon",
+        "description": "Enter a number from the [LaMetric gallery]({gallery}). Use 0 for text only or the default clock icon. Select **Next** to review or discard.",
+        "data": {
+          "icon": "Icon number"
+        }
+      },
+      "review": {
+        "title": "Preview",
+        "description": "![Example display]({display})\n\n{source} · {text}\n\n{reason}\n\nPosition {slot} of {total} · {seconds} s · Example view\n\n{changed}",
+        "menu_options": {
+          "rotation": "Apply to draft",
+          "edit": "Continue editing",
+          "icon": "Load original icon from LaMetric",
+          "discard": "Discard changes to this reading"
+        },
+        "menu_option_descriptions": {
+          "rotation": "Saving updates the feed. LaMetric fetches it periodically.",
+          "icon": "Only the icon number is sent to developer.lametric.com."
+        }
       }
+    },
+    "create_entry": {
+      "file": "`{url}`\n\nIf Home Assistant creates the www folder for the first time on save, restart Home Assistant once. Check that the URL returns JSON before connecting.\n\nIf the feed is missing, check Repairs. Enter the verified address in My Data DIY under Poll URL.",
+      "http": "`{url}`\n\nUse the address with a client that supports HA authentication."
     }
   },
   "options": {
@@ -141,151 +234,259 @@
       "output_path_required": "Please enter an output path.",
       "output_path_must_be_inside_www": "The output path must be inside Home Assistant's www folder.",
       "output_path_must_end_with_json": "The output path must end with .json.",
-      "frame_count_invalid": "The frame count is invalid."
+      "http_slug_required": "Please enter an HTTP path slug.",
+      "http_slug_invalid": "The HTTP path slug must contain letters or numbers.",
+      "http_slug_not_unique": "This HTTP path slug is already used by another feed.",
+      "frame_count_invalid": "The frame count is invalid.",
+      "output_path_not_unique": "Another feed uses this file path.",
+      "output_path_invalid": "Check the file path under www.",
+      "choose_source": "Select at least one source or the clock.",
+      "too_many": "Not enough slots. Select fewer readings.",
+      "address_invalid": "Enter a reachable HA URL starting with http:// or https:// without a path.",
+      "invalid_icon": "Enter a whole number between 0 and 999999.",
+      "file_exists": "File already exists. Choose an unused path. Existing files are preserved.",
+      "write_failed": "Could not create the file. Check the path, free space and write permissions."
     },
     "step": {
-      "init": {
-        "title": "General settings",
-        "description": "Adjust the feed name, file path and number of frames.",
+      "add": {
+        "title": "What should your LaMetric show?",
+        "description": "Choose readings or the time. Home Assistant builds a display that LaMetric fetches regularly. {left} slots left.",
         "data": {
-          "title": "Feed name",
-          "output_path": "Feed file path",
-          "frame_count": "Number of frames"
+          "sources": "Home Assistant readings",
+          "clock": "Add current time"
         }
       },
-      "frames": {
-        "title": "Frame settings",
-        "description": "Adjust what each frame should display. To change the number of frames, close this dialog and reopen the options.",
+      "rotation": {
+        "title": "Your display",
+        "description": "{draft}\n\n{count} of {total} visible. Select a row to change its source, icon or position.",
+        "menu_options": {
+          "row_1": "1. {row_1}",
+          "row_2": "2. {row_2}",
+          "row_3": "3. {row_3}",
+          "row_4": "4. {row_4}",
+          "row_5": "5. {row_5}",
+          "row_6": "6. {row_6}",
+          "row_7": "7. {row_7}",
+          "row_8": "8. {row_8}",
+          "add": "Add a reading",
+          "remove": "Remove a reading",
+          "connection": "Connection and URL",
+          "save": "Save changes",
+          "refresh": "Refresh readings"
+        },
+        "menu_option_descriptions": {
+          "row_1": "{detail_1}",
+          "row_2": "{detail_2}",
+          "row_3": "{detail_3}",
+          "row_4": "{detail_4}",
+          "row_5": "{detail_5}",
+          "row_6": "{detail_6}",
+          "row_7": "{detail_7}",
+          "row_8": "{detail_8}",
+          "save": "{access}"
+        }
+      },
+      "empty": {
+        "title": "Your display",
+        "description": "{draft}\n\nNo readings are visible. Check sources and hiding rules.",
+        "menu_options": {
+          "row_1": "1. {row_1}",
+          "row_2": "2. {row_2}",
+          "row_3": "3. {row_3}",
+          "row_4": "4. {row_4}",
+          "row_5": "5. {row_5}",
+          "row_6": "6. {row_6}",
+          "row_7": "7. {row_7}",
+          "row_8": "8. {row_8}",
+          "add": "Add a reading",
+          "remove": "Remove a reading",
+          "connection": "Connection and URL",
+          "save": "Save changes",
+          "refresh": "Refresh readings"
+        },
+        "menu_option_descriptions": {
+          "row_1": "{detail_1}",
+          "row_2": "{detail_2}",
+          "row_3": "{detail_3}",
+          "row_4": "{detail_4}",
+          "row_5": "{detail_5}",
+          "row_6": "{detail_6}",
+          "row_7": "{detail_7}",
+          "row_8": "{detail_8}",
+          "save": "{access}"
+        }
+      },
+      "remove": {
+        "title": "Remove a reading",
+        "description": "This change stays in your draft until saved.",
+        "data": {
+          "item": "Remove from rotation"
+        }
+      },
+      "edit": {
+        "title": "Edit reading",
+        "description": "![Example display]({display})\n\n{source} · {text}\n\n{reason}\n\n**Next** to preview · Apply or discard",
+        "data": {
+          "source": "What should the display show?",
+          "icon": "Icon",
+          "format": "Display format",
+          "duration": "How long is the reading visible?",
+          "position": "Order on the LaMetric",
+          "enabled": "Enabled"
+        },
         "sections": {
-          "frame_1": {
-            "name": "Frame 1",
+          "details": {
+            "name": "Visibility and extra text",
             "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
-            }
-          },
-          "frame_2": {
-            "name": "Frame 2",
-            "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
-            }
-          },
-          "frame_3": {
-            "name": "Frame 3",
-            "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
-            }
-          },
-          "frame_4": {
-            "name": "Frame 4",
-            "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
-            }
-          },
-          "frame_5": {
-            "name": "Frame 5",
-            "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
-            }
-          },
-          "frame_6": {
-            "name": "Frame 6",
-            "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
-            }
-          },
-          "frame_7": {
-            "name": "Frame 7",
-            "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
-            }
-          },
-          "frame_8": {
-            "name": "Frame 8",
-            "data": {
-              "preset": "Preset",
-              "current_time": "Use current time",
-              "entity": "Entity (optional for current time)",
-              "icon": "Icon",
-              "duration": "Display time",
-              "format": "Value format",
-              "hide_when": "Hide frame when",
-              "prefix": "Text before value",
-              "suffix": "Text after value"
+              "hide_when": "Hide when",
+              "prefix": "Prefix",
+              "suffix": "Suffix or unit"
             }
           }
         }
+      },
+      "icon": {
+        "title": "Icon preview",
+        "description": "![Icon {icon}]({image})\n\n**Icon {icon}**",
+        "menu_options": {
+          "review": "Back to preview",
+          "edit": "Continue editing",
+          "discard": "Discard changes to this reading"
+        }
+      },
+      "connection": {
+        "title": "Connection",
+        "description": "LaMetric fetches readings from a URL. Who can access them?",
+        "menu_options": {
+          "file": "My Data DIY",
+          "http": "Authenticated client",
+          "rotation": "Back to display"
+        },
+        "menu_option_descriptions": {
+          "file": "For the LaMetric app. No login required.",
+          "http": "Only for clients that can authenticate with Home Assistant."
+        }
+      },
+      "file": {
+        "title": "My Data DIY",
+        "description": "Anyone who can reach the URL can read these values without signing in. This may include access outside your home network. Browsers may cache earlier readings.",
+        "data": {
+          "title": "Name",
+          "address": "Local Home Assistant address"
+        },
+        "sections": {
+          "advanced": {
+            "name": "Customize address",
+            "data": {
+              "address": "Local Home Assistant address",
+              "output_path": "File path under www"
+            }
+          }
+        },
+        "data_description": {
+          "address": "Include protocol and port if needed. Omit the path."
+        }
+      },
+      "confirm_file": {
+        "title": "Review address",
+        "description": "`{url}`\n\nAnyone who can reach the URL can read these values without signing in. This may include access outside your home network.\n\nIn the LaMetric app open **My Data DIY**, paste the address into **Poll URL** and select a poll interval.\n\n{warning}\n\nIf Home Assistant creates the www folder for the first time on save, restart Home Assistant once. Check that the URL returns JSON before connecting.",
+        "menu_options": {
+          "save": "Publish without authentication",
+          "connection": "Change connection",
+          "rotation": "Back to display"
+        }
+      },
+      "http": {
+        "title": "Authenticated access",
+        "description": "Every request requires HA authentication. Previous files remain accessible without signing in until removed.",
+        "data": {
+          "title": "Name",
+          "address": "Local Home Assistant address"
+        },
+        "sections": {
+          "advanced": {
+            "name": "Customize address",
+            "data": {
+              "address": "Local Home Assistant address",
+              "http_slug": "URL slug"
+            }
+          }
+        },
+        "data_description": {
+          "address": "Include protocol and port if needed. Omit the path."
+        }
+      },
+      "confirm_http": {
+        "title": "Review address",
+        "description": "`{url}`\n\nEvery request requires HA authentication. Previous files remain accessible without signing in until removed.\n\nUse the address with a client that supports HA authentication.\n\n{warning}",
+        "menu_options": {
+          "save": "Publish with authentication",
+          "connection": "Change connection",
+          "rotation": "Back to display"
+        }
+      },
+      "current": {
+        "title": "Connection",
+        "description": "Draft URL\n\n`{url}`",
+        "menu_options": {
+          "file": "My Data DIY",
+          "http": "Authenticated client",
+          "rotation": "Back to display"
+        },
+        "menu_option_descriptions": {
+          "file": "For the LaMetric app. No login required.",
+          "http": "Only for clients that can authenticate with Home Assistant."
+        }
+      },
+      "no_icon": {
+        "title": "Icon preview",
+        "description": "**Icon {icon}**\n\nImage unavailable. Your ID is unchanged. [Open gallery]({gallery})",
+        "menu_options": {
+          "review": "Back to preview",
+          "edit": "Continue editing",
+          "discard": "Discard changes to this reading"
+        }
+      },
+      "custom_icon": {
+        "title": "Custom icon",
+        "description": "Enter a number from the [LaMetric gallery]({gallery}). Use 0 for text only or the default clock icon. Select **Next** to review or discard.",
+        "data": {
+          "icon": "Icon number"
+        }
+      },
+      "review": {
+        "title": "Preview",
+        "description": "![Example display]({display})\n\n{source} · {text}\n\n{reason}\n\nPosition {slot} of {total} · {seconds} s · Example view\n\n{changed}",
+        "menu_options": {
+          "rotation": "Apply to draft",
+          "edit": "Continue editing",
+          "icon": "Load original icon from LaMetric",
+          "discard": "Discard changes to this reading"
+        },
+        "menu_option_descriptions": {
+          "rotation": "Saving updates the feed. LaMetric fetches it periodically.",
+          "icon": "Only the icon number is sent to developer.lametric.com."
+        }
+      },
+      "missing_address": {
+        "title": "Connection",
+        "description": "No usable local Home Assistant URL was found. Choose the delivery method to enter the base URL.",
+        "menu_options": {
+          "file": "My Data DIY",
+          "http": "Authenticated client",
+          "rotation": "Back to display"
+        },
+        "menu_option_descriptions": {
+          "file": "For the LaMetric app. No login required.",
+          "http": "Only for clients that can authenticate with Home Assistant."
+        }
       }
+    },
+    "abort": {
+      "stale_edit": "This feed changed or was removed while you were editing. Your changes were not saved. Reopen the feed to edit the latest version."
     }
   },
   "selector": {
-    "frame_preset": {
-      "options": {
-        "none": "No preset",
-        "power": "Power",
-        "battery_percent": "Battery percentage",
-        "energy": "Energy",
-        "temperature": "Temperature",
-        "voltage": "Voltage",
-        "current": "Current",
-        "clock": "Clock"
-      }
-    },
     "hide_when": {
       "options": {
         "never": "Never",
@@ -296,15 +497,56 @@
     },
     "value_format": {
       "options": {
-        "power": "Power",
-        "percent": "Percentage",
+        "power": "Power · W or kW",
+        "percent": "Percentage · %",
         "energy": "Energy",
         "temperature": "Temperature",
         "voltage": "Voltage",
         "current": "Current",
         "time": "Current time",
-        "raw": "Raw value"
+        "raw": "As reported by the sensor",
+        "number_0": "Number · 27",
+        "number_1": "Number · 27.4",
+        "number_2": "Number · 27.43",
+        "number_3": "Number · 27.430"
       }
+    },
+    "status": {
+      "options": {
+        "clock": "Clock",
+        "blank": "No source",
+        "missing": "Source missing",
+        "zero": "Zero",
+        "hidden": "hidden",
+        "disabled": "Disabled",
+        "unavailable": "Unavailable",
+        "invalid": "Check value or unit",
+        "file": "Accessible without signing in",
+        "http": "Requires HA authentication",
+        "up": "Move up",
+        "down": "Move down",
+        "none": "No icon",
+        "default": "Default clock",
+        "power": "Solar",
+        "battery_percent": "Battery",
+        "temperature": "Temperature",
+        "current_slot": "Current position",
+        "custom": "Enter custom icon number …",
+        "place": "Position",
+        "draft": "Draft · Unsaved changes",
+        "old_file": "The previous file remains accessible without signing in. Remove it manually after switching if needed. Browsers may cache earlier readings.",
+        "changed_source": "New source · Check the format, icon and unit before applying."
+      }
+    }
+  },
+  "issues": {
+    "target_conflict": {
+      "title": "File conflict for {feed}",
+      "description": "Multiple feeds use the same file. Assign separate paths in the options and run lametric_mydata_diy.refresh for all feeds."
+    },
+    "write_failed": {
+      "title": "Could not publish {feed}",
+      "description": "Check the path under www and write permissions, then run lametric_mydata_diy.refresh."
     }
   }
 }

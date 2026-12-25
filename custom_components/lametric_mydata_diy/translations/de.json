@@ -4,136 +4,229 @@
       "output_path_required": "Bitte gib einen Ausgabepfad ein.",
       "output_path_must_be_inside_www": "Der Ausgabepfad muss innerhalb des Home-Assistant-www-Ordners liegen.",
       "output_path_must_end_with_json": "Der Ausgabepfad muss mit .json enden.",
-      "frame_count_invalid": "Die Anzahl aktiver Frames ist ungültig."
+      "http_slug_required": "Bitte gib einen HTTP-Pfad-Slug ein.",
+      "http_slug_invalid": "Der HTTP-Pfad-Slug muss Buchstaben oder Zahlen enthalten.",
+      "http_slug_not_unique": "Dieser HTTP-Pfad-Slug wird bereits von einem anderen Feed verwendet.",
+      "frame_count_invalid": "Die Anzahl aktiver Frames ist ungültig.",
+      "output_path_not_unique": "Dieser Dateipfad ist bereits belegt.",
+      "output_path_invalid": "Bitte prüfe den Dateipfad unter www.",
+      "choose_source": "Wähle mindestens einen Wert oder die Uhrzeit.",
+      "too_many": "Nicht genug freie Plätze. Wähle weniger Werte.",
+      "address_invalid": "Bitte gib eine erreichbare HA-Adresse mit http:// oder https:// ohne Pfad an.",
+      "invalid_icon": "Gib eine ganze Zahl zwischen 0 und 999999 ein.",
+      "file_exists": "Die Datei existiert bereits. Wähle einen freien Pfad. Bestehende Dateien werden nicht überschrieben.",
+      "write_failed": "Die Datei konnte nicht angelegt werden. Prüfe Pfad, Speicherplatz und Schreibrechte."
     },
     "step": {
-      "user": {
-        "title": "Allgemeine Einstellungen",
-        "description": "Konfiguriere den Feed-Namen, den Dateipfad und die Anzahl der Frames.",
+      "add": {
+        "title": "Was soll deine LaMetric zeigen?",
+        "description": "Wähle Werte oder die Uhrzeit. Home Assistant erstellt daraus eine Anzeige, die deine LaMetric regelmäßig abruft. Noch {left} Plätze frei.",
         "data": {
-          "title": "Feed-Name",
-          "output_path": "Pfad zur Feed-Datei",
-          "frame_count": "Anzahl der Frames"
+          "sources": "Werte aus Home Assistant",
+          "clock": "Uhrzeit hinzufügen"
         }
       },
-      "frames": {
-        "title": "Frame-Einstellungen",
-        "description": "Wähle aus, was jeder Frame anzeigen soll. Um die Anzahl der Frames zu ändern, schließe diesen Dialog und öffne die Einrichtung erneut.",
+      "rotation": {
+        "title": "Deine Anzeige",
+        "description": "{draft}\n\n{count} von {total} sichtbar. Wähle eine Zeile, um Wert, Symbol oder Reihenfolge zu ändern.",
+        "menu_options": {
+          "row_1": "1. {row_1}",
+          "row_2": "2. {row_2}",
+          "row_3": "3. {row_3}",
+          "row_4": "4. {row_4}",
+          "row_5": "5. {row_5}",
+          "row_6": "6. {row_6}",
+          "row_7": "7. {row_7}",
+          "row_8": "8. {row_8}",
+          "add": "Anzeige hinzufügen",
+          "remove": "Anzeige entfernen",
+          "connection": "Mit LaMetric verbinden",
+          "save": "Änderungen speichern",
+          "refresh": "Werte aktualisieren"
+        },
+        "menu_option_descriptions": {
+          "row_1": "{detail_1}",
+          "row_2": "{detail_2}",
+          "row_3": "{detail_3}",
+          "row_4": "{detail_4}",
+          "row_5": "{detail_5}",
+          "row_6": "{detail_6}",
+          "row_7": "{detail_7}",
+          "row_8": "{detail_8}"
+        }
+      },
+      "empty": {
+        "title": "Deine Anzeige",
+        "description": "{draft}\n\nAktuell ist kein Wert sichtbar. Prüfe die Quellen oder Ausblendregeln.",
+        "menu_options": {
+          "row_1": "1. {row_1}",
+          "row_2": "2. {row_2}",
+          "row_3": "3. {row_3}",
+          "row_4": "4. {row_4}",
+          "row_5": "5. {row_5}",
+          "row_6": "6. {row_6}",
+          "row_7": "7. {row_7}",
+          "row_8": "8. {row_8}",
+          "add": "Anzeige hinzufügen",
+          "remove": "Anzeige entfernen",
+          "connection": "Mit LaMetric verbinden",
+          "save": "Änderungen speichern",
+          "refresh": "Werte aktualisieren"
+        },
+        "menu_option_descriptions": {
+          "row_1": "{detail_1}",
+          "row_2": "{detail_2}",
+          "row_3": "{detail_3}",
+          "row_4": "{detail_4}",
+          "row_5": "{detail_5}",
+          "row_6": "{detail_6}",
+          "row_7": "{detail_7}",
+          "row_8": "{detail_8}"
+        }
+      },
+      "remove": {
+        "title": "Anzeige entfernen",
+        "description": "Die Änderung bleibt bis zum Speichern ein Entwurf.",
+        "data": {
+          "item": "Aus der Rotation entfernen"
+        }
+      },
+      "edit": {
+        "title": "Anzeige bearbeiten",
+        "description": "![Beispielanzeige]({display})\n\n{source} · {text}\n\n{reason}\n\n**Weiter** zur Vorschau · Übernehmen oder verwerfen",
+        "data": {
+          "source": "Welchen Wert möchtest du zeigen?",
+          "icon": "Symbol",
+          "format": "Darstellung",
+          "duration": "Wie lange bleibt der Wert sichtbar?",
+          "position": "Reihenfolge auf der LaMetric",
+          "enabled": "Anzeigen"
+        },
         "sections": {
-          "frame_1": {
-            "name": "Frame 1",
+          "details": {
+            "name": "Ausblenden und Zusatztext",
             "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
-            }
-          },
-          "frame_2": {
-            "name": "Frame 2",
-            "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
-            }
-          },
-          "frame_3": {
-            "name": "Frame 3",
-            "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
-            }
-          },
-          "frame_4": {
-            "name": "Frame 4",
-            "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
-            }
-          },
-          "frame_5": {
-            "name": "Frame 5",
-            "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
-            }
-          },
-          "frame_6": {
-            "name": "Frame 6",
-            "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
-            }
-          },
-          "frame_7": {
-            "name": "Frame 7",
-            "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
-            }
-          },
-          "frame_8": {
-            "name": "Frame 8",
-            "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
+              "hide_when": "Ausblenden bei",
+              "prefix": "Text davor",
+              "suffix": "Text danach oder Einheit"
             }
           }
         }
+      },
+      "icon": {
+        "title": "Symbolvorschau",
+        "description": "![Icon {icon}]({image})\n\n**Icon {icon}**",
+        "menu_options": {
+          "review": "Zur Vorschau",
+          "edit": "Weiter bearbeiten",
+          "discard": "Änderungen an dieser Anzeige verwerfen"
+        }
+      },
+      "connection": {
+        "title": "Verbindung",
+        "description": "Deine LaMetric ruft die Werte über eine Adresse ab. Wer soll sie lesen können?",
+        "menu_options": {
+          "file": "My Data DIY",
+          "http": "Client mit HA-Anmeldung",
+          "rotation": "Zurück zur Anzeige"
+        },
+        "menu_option_descriptions": {
+          "file": "Für die LaMetric-App. Abruf ohne Anmeldung.",
+          "http": "Nur für Clients, die sich bei Home Assistant anmelden können."
+        }
+      },
+      "file": {
+        "title": "My Data DIY",
+        "description": "Jeder, der die Adresse erreichen kann, kann deine Werte ohne Anmeldung lesen. Das kann auch außerhalb deines Heimnetzes gelten. Browser können frühere Werte zwischenspeichern.",
+        "data": {
+          "title": "Name",
+          "address": "Lokale Home-Assistant-Adresse"
+        },
+        "sections": {
+          "advanced": {
+            "name": "Adresse anpassen",
+            "data": {
+              "address": "Lokale Home-Assistant-Adresse",
+              "output_path": "Dateipfad unter www"
+            }
+          }
+        },
+        "data_description": {
+          "address": "Mit Protokoll und ggf. Port, ohne Pfad."
+        }
+      },
+      "confirm_file": {
+        "title": "Adresse prüfen",
+        "description": "`{url}`\n\nJeder, der die Adresse erreichen kann, kann deine Werte ohne Anmeldung lesen. Das kann auch außerhalb deines Heimnetzes gelten.\n\nÖffne in der LaMetric-App **My Data DIY**, füge die Adresse bei **Poll URL** ein und wähle das Abrufintervall.\n\n{warning}\n\nFalls Home Assistant den Ordner www erst beim Speichern anlegt, starte Home Assistant danach einmal neu. Prüfe vor dem Verbinden, ob die Adresse JSON liefert.",
+        "menu_options": {
+          "save": "Ohne Anmeldung bereitstellen",
+          "connection": "Verbindung ändern",
+          "rotation": "Zurück zur Anzeige"
+        }
+      },
+      "http": {
+        "title": "Geschützter Abruf",
+        "description": "Jeder Abruf erfordert eine HA-Anmeldung. Eine bisherige Datei bleibt ohne Anmeldung erreichbar, bis du sie entfernst.",
+        "data": {
+          "title": "Name",
+          "address": "Lokale Home-Assistant-Adresse"
+        },
+        "sections": {
+          "advanced": {
+            "name": "Adresse anpassen",
+            "data": {
+              "address": "Lokale Home-Assistant-Adresse",
+              "http_slug": "URL-Name"
+            }
+          }
+        },
+        "data_description": {
+          "address": "Mit Protokoll und ggf. Port, ohne Pfad."
+        }
+      },
+      "confirm_http": {
+        "title": "Adresse prüfen",
+        "description": "`{url}`\n\nJeder Abruf erfordert eine HA-Anmeldung. Eine bisherige Datei bleibt ohne Anmeldung erreichbar, bis du sie entfernst.\n\nNutze die Adresse mit einem Client, der die HA-Anmeldung unterstützt.\n\n{warning}",
+        "menu_options": {
+          "save": "Geschützt bereitstellen",
+          "connection": "Verbindung ändern",
+          "rotation": "Zurück zur Anzeige"
+        }
+      },
+      "no_icon": {
+        "title": "Symbolvorschau",
+        "description": "**Icon {icon}**\n\nBild nicht verfügbar. Die ID bleibt erhalten. [Galerie öffnen]({gallery})",
+        "menu_options": {
+          "review": "Zur Vorschau",
+          "edit": "Weiter bearbeiten",
+          "discard": "Änderungen an dieser Anzeige verwerfen"
+        }
+      },
+      "custom_icon": {
+        "title": "Eigenes Symbol",
+        "description": "Gib die Nummer aus der [LaMetric-Galerie]({gallery}) ein. 0 zeigt nur Text oder bei der Uhr das Standardsymbol. Mit **Weiter** kannst du prüfen oder verwerfen.",
+        "data": {
+          "icon": "Symbolnummer"
+        }
+      },
+      "review": {
+        "title": "Vorschau",
+        "description": "![Beispielanzeige]({display})\n\n{source} · {text}\n\n{reason}\n\nPlatz {slot} von {total} · {seconds} s · Beispielansicht\n\n{changed}",
+        "menu_options": {
+          "rotation": "In die Übersicht übernehmen",
+          "edit": "Weiter bearbeiten",
+          "icon": "Originalsymbol von LaMetric laden",
+          "discard": "Änderungen an dieser Anzeige verwerfen"
+        },
+        "menu_option_descriptions": {
+          "rotation": "Erst Speichern aktualisiert den Feed. Die LaMetric ruft ihn regelmäßig ab.",
+          "icon": "Nur die Symbolnummer wird an developer.lametric.com gesendet."
+        }
       }
+    },
+    "create_entry": {
+      "file": "`{url}`\n\nFalls Home Assistant den Ordner www erst beim Speichern anlegt, starte Home Assistant danach einmal neu. Prüfe vor dem Verbinden, ob die Adresse JSON liefert.\n\nFalls die Ausgabe fehlt, prüfe die Reparaturhinweise. Trage die geprüfte Adresse in My Data DIY bei Poll URL ein.",
+      "http": "`{url}`\n\nNutze die Adresse mit einem Client, der die HA-Anmeldung unterstützt."
     }
   },
   "options": {
@@ -141,151 +234,259 @@
       "output_path_required": "Bitte gib einen Ausgabepfad ein.",
       "output_path_must_be_inside_www": "Der Ausgabepfad muss innerhalb des Home-Assistant-www-Ordners liegen.",
       "output_path_must_end_with_json": "Der Ausgabepfad muss mit .json enden.",
-      "frame_count_invalid": "Die Anzahl aktiver Frames ist ungültig."
+      "http_slug_required": "Bitte gib einen HTTP-Pfad-Slug ein.",
+      "http_slug_invalid": "Der HTTP-Pfad-Slug muss Buchstaben oder Zahlen enthalten.",
+      "http_slug_not_unique": "Dieser HTTP-Pfad-Slug wird bereits von einem anderen Feed verwendet.",
+      "frame_count_invalid": "Die Anzahl aktiver Frames ist ungültig.",
+      "output_path_not_unique": "Dieser Dateipfad ist bereits belegt.",
+      "output_path_invalid": "Bitte prüfe den Dateipfad unter www.",
+      "choose_source": "Wähle mindestens einen Wert oder die Uhrzeit.",
+      "too_many": "Nicht genug freie Plätze. Wähle weniger Werte.",
+      "address_invalid": "Bitte gib eine erreichbare HA-Adresse mit http:// oder https:// ohne Pfad an.",
+      "invalid_icon": "Gib eine ganze Zahl zwischen 0 und 999999 ein.",
+      "file_exists": "Die Datei existiert bereits. Wähle einen freien Pfad. Bestehende Dateien werden nicht überschrieben.",
+      "write_failed": "Die Datei konnte nicht angelegt werden. Prüfe Pfad, Speicherplatz und Schreibrechte."
     },
     "step": {
-      "init": {
-        "title": "Allgemeine Einstellungen",
-        "description": "Passe den Feed-Namen, den Dateipfad und die Anzahl der Frames an.",
+      "add": {
+        "title": "Was soll deine LaMetric zeigen?",
+        "description": "Wähle Werte oder die Uhrzeit. Home Assistant erstellt daraus eine Anzeige, die deine LaMetric regelmäßig abruft. Noch {left} Plätze frei.",
         "data": {
-          "title": "Feed-Name",
-          "output_path": "Pfad zur Feed-Datei",
-          "frame_count": "Anzahl der Frames"
+          "sources": "Werte aus Home Assistant",
+          "clock": "Uhrzeit hinzufügen"
         }
       },
-      "frames": {
-        "title": "Frame-Einstellungen",
-        "description": "Passe an, was jeder Frame anzeigen soll. Um die Anzahl der Frames zu ändern, schließe diesen Dialog und öffne die Optionen erneut.",
+      "rotation": {
+        "title": "Deine Anzeige",
+        "description": "{draft}\n\n{count} von {total} sichtbar. Wähle eine Zeile, um Wert, Symbol oder Reihenfolge zu ändern.",
+        "menu_options": {
+          "row_1": "1. {row_1}",
+          "row_2": "2. {row_2}",
+          "row_3": "3. {row_3}",
+          "row_4": "4. {row_4}",
+          "row_5": "5. {row_5}",
+          "row_6": "6. {row_6}",
+          "row_7": "7. {row_7}",
+          "row_8": "8. {row_8}",
+          "add": "Anzeige hinzufügen",
+          "remove": "Anzeige entfernen",
+          "connection": "Verbindung und Adresse",
+          "save": "Änderungen speichern",
+          "refresh": "Werte aktualisieren"
+        },
+        "menu_option_descriptions": {
+          "row_1": "{detail_1}",
+          "row_2": "{detail_2}",
+          "row_3": "{detail_3}",
+          "row_4": "{detail_4}",
+          "row_5": "{detail_5}",
+          "row_6": "{detail_6}",
+          "row_7": "{detail_7}",
+          "row_8": "{detail_8}",
+          "save": "{access}"
+        }
+      },
+      "empty": {
+        "title": "Deine Anzeige",
+        "description": "{draft}\n\nAktuell ist kein Wert sichtbar. Prüfe die Quellen oder Ausblendregeln.",
+        "menu_options": {
+          "row_1": "1. {row_1}",
+          "row_2": "2. {row_2}",
+          "row_3": "3. {row_3}",
+          "row_4": "4. {row_4}",
+          "row_5": "5. {row_5}",
+          "row_6": "6. {row_6}",
+          "row_7": "7. {row_7}",
+          "row_8": "8. {row_8}",
+          "add": "Anzeige hinzufügen",
+          "remove": "Anzeige entfernen",
+          "connection": "Verbindung und Adresse",
+          "save": "Änderungen speichern",
+          "refresh": "Werte aktualisieren"
+        },
+        "menu_option_descriptions": {
+          "row_1": "{detail_1}",
+          "row_2": "{detail_2}",
+          "row_3": "{detail_3}",
+          "row_4": "{detail_4}",
+          "row_5": "{detail_5}",
+          "row_6": "{detail_6}",
+          "row_7": "{detail_7}",
+          "row_8": "{detail_8}",
+          "save": "{access}"
+        }
+      },
+      "remove": {
+        "title": "Anzeige entfernen",
+        "description": "Die Änderung bleibt bis zum Speichern ein Entwurf.",
+        "data": {
+          "item": "Aus der Rotation entfernen"
+        }
+      },
+      "edit": {
+        "title": "Anzeige bearbeiten",
+        "description": "![Beispielanzeige]({display})\n\n{source} · {text}\n\n{reason}\n\n**Weiter** zur Vorschau · Übernehmen oder verwerfen",
+        "data": {
+          "source": "Welchen Wert möchtest du zeigen?",
+          "icon": "Symbol",
+          "format": "Darstellung",
+          "duration": "Wie lange bleibt der Wert sichtbar?",
+          "position": "Reihenfolge auf der LaMetric",
+          "enabled": "Anzeigen"
+        },
         "sections": {
-          "frame_1": {
-            "name": "Frame 1",
+          "details": {
+            "name": "Ausblenden und Zusatztext",
             "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
-            }
-          },
-          "frame_2": {
-            "name": "Frame 2",
-            "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
-            }
-          },
-          "frame_3": {
-            "name": "Frame 3",
-            "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
-            }
-          },
-          "frame_4": {
-            "name": "Frame 4",
-            "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
-            }
-          },
-          "frame_5": {
-            "name": "Frame 5",
-            "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
-            }
-          },
-          "frame_6": {
-            "name": "Frame 6",
-            "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
-            }
-          },
-          "frame_7": {
-            "name": "Frame 7",
-            "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
-            }
-          },
-          "frame_8": {
-            "name": "Frame 8",
-            "data": {
-              "preset": "Vorlage",
-              "current_time": "Aktuelle Uhrzeit verwenden",
-              "entity": "Entität (für Uhrzeit optional)",
-              "icon": "Icon",
-              "duration": "Anzeigedauer",
-              "format": "Wertformat",
-              "hide_when": "Frame ausblenden, wenn",
-              "prefix": "Text vor dem Wert",
-              "suffix": "Text nach dem Wert"
+              "hide_when": "Ausblenden bei",
+              "prefix": "Text davor",
+              "suffix": "Text danach oder Einheit"
             }
           }
         }
+      },
+      "icon": {
+        "title": "Symbolvorschau",
+        "description": "![Icon {icon}]({image})\n\n**Icon {icon}**",
+        "menu_options": {
+          "review": "Zur Vorschau",
+          "edit": "Weiter bearbeiten",
+          "discard": "Änderungen an dieser Anzeige verwerfen"
+        }
+      },
+      "connection": {
+        "title": "Verbindung",
+        "description": "Deine LaMetric ruft die Werte über eine Adresse ab. Wer soll sie lesen können?",
+        "menu_options": {
+          "file": "My Data DIY",
+          "http": "Client mit HA-Anmeldung",
+          "rotation": "Zurück zur Anzeige"
+        },
+        "menu_option_descriptions": {
+          "file": "Für die LaMetric-App. Abruf ohne Anmeldung.",
+          "http": "Nur für Clients, die sich bei Home Assistant anmelden können."
+        }
+      },
+      "file": {
+        "title": "My Data DIY",
+        "description": "Jeder, der die Adresse erreichen kann, kann deine Werte ohne Anmeldung lesen. Das kann auch außerhalb deines Heimnetzes gelten. Browser können frühere Werte zwischenspeichern.",
+        "data": {
+          "title": "Name",
+          "address": "Lokale Home-Assistant-Adresse"
+        },
+        "sections": {
+          "advanced": {
+            "name": "Adresse anpassen",
+            "data": {
+              "address": "Lokale Home-Assistant-Adresse",
+              "output_path": "Dateipfad unter www"
+            }
+          }
+        },
+        "data_description": {
+          "address": "Mit Protokoll und ggf. Port, ohne Pfad."
+        }
+      },
+      "confirm_file": {
+        "title": "Adresse prüfen",
+        "description": "`{url}`\n\nJeder, der die Adresse erreichen kann, kann deine Werte ohne Anmeldung lesen. Das kann auch außerhalb deines Heimnetzes gelten.\n\nÖffne in der LaMetric-App **My Data DIY**, füge die Adresse bei **Poll URL** ein und wähle das Abrufintervall.\n\n{warning}\n\nFalls Home Assistant den Ordner www erst beim Speichern anlegt, starte Home Assistant danach einmal neu. Prüfe vor dem Verbinden, ob die Adresse JSON liefert.",
+        "menu_options": {
+          "save": "Ohne Anmeldung bereitstellen",
+          "connection": "Verbindung ändern",
+          "rotation": "Zurück zur Anzeige"
+        }
+      },
+      "http": {
+        "title": "Geschützter Abruf",
+        "description": "Jeder Abruf erfordert eine HA-Anmeldung. Eine bisherige Datei bleibt ohne Anmeldung erreichbar, bis du sie entfernst.",
+        "data": {
+          "title": "Name",
+          "address": "Lokale Home-Assistant-Adresse"
+        },
+        "sections": {
+          "advanced": {
+            "name": "Adresse anpassen",
+            "data": {
+              "address": "Lokale Home-Assistant-Adresse",
+              "http_slug": "URL-Name"
+            }
+          }
+        },
+        "data_description": {
+          "address": "Mit Protokoll und ggf. Port, ohne Pfad."
+        }
+      },
+      "confirm_http": {
+        "title": "Adresse prüfen",
+        "description": "`{url}`\n\nJeder Abruf erfordert eine HA-Anmeldung. Eine bisherige Datei bleibt ohne Anmeldung erreichbar, bis du sie entfernst.\n\nNutze die Adresse mit einem Client, der die HA-Anmeldung unterstützt.\n\n{warning}",
+        "menu_options": {
+          "save": "Geschützt bereitstellen",
+          "connection": "Verbindung ändern",
+          "rotation": "Zurück zur Anzeige"
+        }
+      },
+      "current": {
+        "title": "Verbindung",
+        "description": "Adresse im Entwurf\n\n`{url}`",
+        "menu_options": {
+          "file": "My Data DIY",
+          "http": "Client mit HA-Anmeldung",
+          "rotation": "Zurück zur Anzeige"
+        },
+        "menu_option_descriptions": {
+          "file": "Für die LaMetric-App. Abruf ohne Anmeldung.",
+          "http": "Nur für Clients, die sich bei Home Assistant anmelden können."
+        }
+      },
+      "no_icon": {
+        "title": "Symbolvorschau",
+        "description": "**Icon {icon}**\n\nBild nicht verfügbar. Die ID bleibt erhalten. [Galerie öffnen]({gallery})",
+        "menu_options": {
+          "review": "Zur Vorschau",
+          "edit": "Weiter bearbeiten",
+          "discard": "Änderungen an dieser Anzeige verwerfen"
+        }
+      },
+      "custom_icon": {
+        "title": "Eigenes Symbol",
+        "description": "Gib die Nummer aus der [LaMetric-Galerie]({gallery}) ein. 0 zeigt nur Text oder bei der Uhr das Standardsymbol. Mit **Weiter** kannst du prüfen oder verwerfen.",
+        "data": {
+          "icon": "Symbolnummer"
+        }
+      },
+      "review": {
+        "title": "Vorschau",
+        "description": "![Beispielanzeige]({display})\n\n{source} · {text}\n\n{reason}\n\nPlatz {slot} von {total} · {seconds} s · Beispielansicht\n\n{changed}",
+        "menu_options": {
+          "rotation": "In die Übersicht übernehmen",
+          "edit": "Weiter bearbeiten",
+          "icon": "Originalsymbol von LaMetric laden",
+          "discard": "Änderungen an dieser Anzeige verwerfen"
+        },
+        "menu_option_descriptions": {
+          "rotation": "Erst Speichern aktualisiert den Feed. Die LaMetric ruft ihn regelmäßig ab.",
+          "icon": "Nur die Symbolnummer wird an developer.lametric.com gesendet."
+        }
+      },
+      "missing_address": {
+        "title": "Verbindung",
+        "description": "Home Assistant hat keine nutzbare lokale Adresse. Wähle den Abruf, um die Basisadresse einzutragen.",
+        "menu_options": {
+          "file": "My Data DIY",
+          "http": "Client mit HA-Anmeldung",
+          "rotation": "Zurück zur Anzeige"
+        },
+        "menu_option_descriptions": {
+          "file": "Für die LaMetric-App. Abruf ohne Anmeldung.",
+          "http": "Nur für Clients, die sich bei Home Assistant anmelden können."
+        }
       }
+    },
+    "abort": {
+      "stale_edit": "Dieser Feed wurde zwischenzeitlich geändert oder entfernt. Deine Änderungen wurden nicht gespeichert. Öffne den Feed erneut, um den aktuellen Stand zu bearbeiten."
     }
   },
   "selector": {
-    "frame_preset": {
-      "options": {
-        "none": "Keine Vorlage",
-        "power": "Leistung",
-        "battery_percent": "Batterie-Prozent",
-        "energy": "Energie",
-        "temperature": "Temperatur",
-        "voltage": "Spannung",
-        "current": "Stromstärke",
-        "clock": "Uhr"
-      }
-    },
     "hide_when": {
       "options": {
         "never": "Nie",
@@ -296,15 +497,56 @@
     },
     "value_format": {
       "options": {
-        "power": "Leistung",
-        "percent": "Prozent",
+        "power": "Leistung · W oder kW",
+        "percent": "Prozent · %",
         "energy": "Energie",
         "temperature": "Temperatur",
         "voltage": "Spannung",
         "current": "Stromstärke",
         "time": "Aktuelle Uhrzeit",
-        "raw": "Rohwert"
+        "raw": "Wie vom Sensor geliefert",
+        "number_0": "Zahl · 27",
+        "number_1": "Zahl · 27.4",
+        "number_2": "Zahl · 27.43",
+        "number_3": "Zahl · 27.430"
       }
+    },
+    "status": {
+      "options": {
+        "clock": "Uhrzeit",
+        "blank": "Keine Quelle",
+        "missing": "Quelle fehlt",
+        "zero": "Nullwert",
+        "hidden": "ausgeblendet",
+        "disabled": "Deaktiviert",
+        "unavailable": "Nicht verfügbar",
+        "invalid": "Wert oder Einheit prüfen",
+        "file": "Abruf ohne Anmeldung",
+        "http": "HA-Anmeldung erforderlich",
+        "up": "Nach oben",
+        "down": "Nach unten",
+        "none": "Kein Symbol",
+        "default": "Standarduhr",
+        "power": "Solar",
+        "battery_percent": "Batterie",
+        "temperature": "Temperatur",
+        "current_slot": "Aktuelle Position",
+        "custom": "Eigene Symbolnummer eingeben …",
+        "place": "Platz",
+        "draft": "Entwurf · Noch nicht gespeichert",
+        "old_file": "Die bisherige Datei bleibt ohne Anmeldung erreichbar. Entferne sie bei Bedarf manuell nach dem Wechsel. Browser können frühere Werte zwischenspeichern.",
+        "changed_source": "Neue Quelle · Prüfe, ob Darstellung, Symbol und Einheit noch passen."
+      }
+    }
+  },
+  "issues": {
+    "target_conflict": {
+      "title": "Dateikonflikt bei {feed}",
+      "description": "Mehrere Feeds nutzen dieselbe Datei. Vergib in den Optionen unterschiedliche Dateipfade und aktualisiere danach alle Feeds mit lametric_mydata_diy.refresh."
+    },
+    "write_failed": {
+      "title": "Ausgabe für {feed} fehlgeschlagen",
+      "description": "Prüfe den Pfad unter www und die Schreibrechte. Starte danach lametric_mydata_diy.refresh."
     }
   }
 }

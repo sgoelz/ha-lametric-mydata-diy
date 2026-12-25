@@ -8,7 +8,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.lametric_mydata_diy.const import DOMAIN
 
 
-@pytest.mark.parametrize("release", ["0.2.2", "0.2.3", "0.3.0"])
+@pytest.mark.parametrize("release", ["0.2.2", "0.2.3", "0.3.0", "0.3.1"])
 async def test_existing_feed(hass, enable_custom_integrations, tmp_path, release):
     """Cover the fields available in each published config entry format."""
     hass.config.config_dir = str(tmp_path)
@@ -29,7 +29,7 @@ async def test_existing_feed(hass, enable_custom_integrations, tmp_path, release
     }
     if release != "0.2.2":
         data["frame_1_current_time"] = False
-    if release == "0.3.0":
+    if release in ("0.3.0", "0.3.1"):
         data["frame_1_hide_when"] = "zero"
 
     entry = MockConfigEntry(
@@ -49,15 +49,21 @@ async def test_existing_feed(hass, enable_custom_integrations, tmp_path, release
     flow = hass.config_entries.options
     result = await flow.async_init(entry.entry_id)
     key = result["flow_id"]
-    general = result["data_schema"]({})
-    assert general["output_path"] == data["output_path"]
-    assert general["frame_count"] == 1
-    result = await flow.async_configure(key, general)
-    result = await flow.async_configure(key, {"frame_1": {}})
+    assert result["step_id"] == "rotation"
+    assert (
+        result["description_placeholders"]["detail_1"] == "PV 1.5kW · 4.5 s · Icon 88"
+    )
+    result = await flow.async_configure(key, {"next_step_id": "row_1"})
+    assert result["step_id"] == "edit"
+    result = await flow.async_configure(key, result["data_schema"]({}))
+    assert result["step_id"] == "review"
+    result = await flow.async_configure(key, {"next_step_id": "rotation"})
+    assert result["step_id"] == "rotation"
+    result = await flow.async_configure(key, {"next_step_id": "save"})
     assert {**data, "frame_1_icon": 88}.items() <= result["data"].items()
     await hass.async_block_till_done()
     assert json.loads(path.read_text()) == expected
-    if release == "0.3.0":
+    if release in ("0.3.0", "0.3.1"):
         hass.states.async_set("sensor.roof", "0")
         await hass.async_block_till_done()
         assert json.loads(path.read_text()) == {"frames": []}

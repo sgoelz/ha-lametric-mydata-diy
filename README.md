@@ -1,43 +1,22 @@
 # LaMetric My Data DIY for Home Assistant
 
-Generate a LaMetric `My Data DIY` JSON feed directly from Home Assistant entities.
+Show Home Assistant readings on your LaMetric using the **My Data DIY** app.
+For example, show solar production for four seconds, battery level for
+three seconds, then the current time. All three share **one Poll URL**.
 
-This custom integration lets you configure up to eight rotating LaMetric frames in the Home Assistant UI. Each frame maps one entity to:
+- A **display** is one reading or the clock.
+- A **sequence** is a list of up to eight displays that play in order.
+  Each sequence has its own Poll URL.
 
-- an icon ID
-- a duration
-- a display format (`power`, `percent`, `energy`, `temperature`, `voltage`, `current`, `time`, `raw`)
-- an optional preset for common frame types
-- an optional prefix
-- an optional suffix
-- output only under Home Assistant's `www/...` folder
+> **Version guide**
+> This README covers [v0.6.0b1](https://github.com/sgoelz/ha-lametric-mydata-diy/releases/tag/v0.6.0b1), a pre-release with the **My displays** editor.
+> For the stable release, see the [v0.3.1 instructions](https://github.com/sgoelz/ha-lametric-mydata-diy/blob/v0.3.1/README.md).
 
-The integration writes a JSON file into Home Assistant's `www/...` folder, so the resulting URL can be polled directly by the LaMetric app:
-
-```text
-http://<home-assistant>:8123/local/lametric/my_data_diy.json
-```
-
-## Features
-
-- HACS-compatible custom integration
-- UI-based configuration via Config Flow
-- Two-step config flow with a cleaner separation between general settings and frame details
-- Collapsible per-frame sections in setup and options
-- One-click frame presets for common LaMetric use cases
-- Option flow for later edits
-- Multiple feeds via multiple config entries
-- Up to 8 frames per feed
-- Built-in value formats for `power`, `percent`, `energy`, `temperature`, `voltage`, `current`, `time`, and `raw`
-- Dedicated `Use current time` preset per frame
-- Iconless text frames by setting icon `0`
-- Optional prefixes and suffixes per frame
-- Optional per-frame hiding for `0`, empty, or unavailable values
-- Automatic refresh on entity state changes
-- Automatic minute-based refresh for time frames
-- Human-friendly German and English labels in setup and options
-- Manual refresh service: `lametric_mydata_diy.refresh`
-- Writes a static JSON feed for LaMetric `My Data DIY`
+**Upgrading an existing installation?** Back up Home Assistant before trying
+the beta. Keep your existing integration entries. After restarting, sign in
+as an administrator and open **LaMetric** in the sidebar. Your sequences
+and Poll URLs carry over. [Edit an existing sequence](#edit-a-sequence)
+without running setup again.
 
 ## Installation
 
@@ -47,45 +26,152 @@ http://<home-assistant>:8123/local/lametric/my_data_diy.json
 
 1. Add this repository as a custom repository in HACS.
 2. Select type `Integration`.
-3. Install `LaMetric My Data DIY`.
+3. Install `LaMetric My Data DIY`. To try the beta, select `v0.6.0b1`
+   explicitly if available, or use the manual instructions below.
 4. Restart Home Assistant.
-5. Go to `Settings -> Devices & Services -> Add Integration`.
 
-### Manual
+### Manual installation or beta upgrade
 
-Copy `custom_components/lametric_mydata_diy` into your Home Assistant `custom_components` folder and restart Home Assistant.
+Download [lametric-0.6.0b1.zip](https://github.com/sgoelz/ha-lametric-mydata-diy/releases/download/v0.6.0b1/lametric-0.6.0b1.zip)
+and extract it. Copy the complete `lametric_mydata_diy` folder into your
+Home Assistant `custom_components` directory. If upgrading, replace the
+previous integration folder. Check that `manifest.json` and `panel.js`
+sit directly inside `/config/custom_components/lametric_mydata_diy/`.
+Restart Home Assistant and reload the browser.
 
-## Configuration
+## First setup
 
-The setup runs in two steps:
+These steps use the labels in the 0.6.0b1 setup dialog.
 
-1. General settings
-   - feed title
-   - one output path inside your Home Assistant config directory (default: `www/lametric/my_data_diy.json`)
-   - active frame count
-2. Frame settings for the active frames only
-   - optional preset
-   - current-time toggle
-   - entity field
-   - icon ID
-   - duration
-   - format
-   - optional hide rule for zero or empty values
-   - optional prefix/suffix
+1. Open **Settings → Devices & services → Add integration** and search for
+   **LaMetric My Data DIY**. This creates your first sequence.
+2. Select the values to show. Choose **Add current time** to include a clock.
+   Home Assistant suggests formats and icons based on sensor units and device classes.
+3. Choose **Connect LaMetric → My Data DIY** for the usual file-based setup.
+   Review the proposed address. If needed, enter the local Home Assistant
+   address including its port, for example `http://homeassistant.local:8123`.
+   The integration fills in the file path.
+4. Review the access warning before publishing. **Anyone who can reach the
+   file URL can read its values without signing in.** For clients that can
+   authenticate, see [HTTP mode](#http-mode-beta).
+5. Confirm publication. Open the generated URL in a browser on the same
+   network as the clock and check for JSON containing `frames`. If Home
+   Assistant just created the `www` folder, restart it once.
+6. In the LaMetric app, open **My Data DIY**, paste the full address into
+   **Poll URL** and set the poll interval.
 
-Active frames are controlled by the configured frame count. In the second step, each frame is shown
-as its own collapsible section. Setting icon `0` removes the icon and keeps the text for regular
-value frames.
+### Which address goes into the LaMetric app?
 
-Frame presets help fill common combinations quickly. They can prefill icon and format suggestions
-for common use cases such as power, battery percentage, energy, temperature, voltage, current, and
-clock frames. Presets are apply-on-save helpers: they set the actual frame fields when you save, but
-the preset selector itself is not stored and will show `No preset` / `Keine Vorlage` when you reopen
-the options. The applied values remain editable afterwards.
+Select the saved sequence and choose **Copy address for LaMetric**.
+Paste the complete URL into **My Data DIY → Poll URL**. A typical address
+looks like `http://homeassistant.local:8123/local/lametric/my_data_diy.json`.
+Use the address generated by your installation, including the path and
+filename. The sequence name is just a label inside Home Assistant.
 
-You can browse official LaMetric icons in the [LaMetric icon gallery](https://developer.lametric.com/icons).
+If your browser blocks clipboard access, the editor selects the URL for
+manual copying. You can also view it using the gear beside the copy button.
+If the button says **Copy HTTP URL**, the sequence requires authentication.
+For ordinary polling, open **Sequence settings → Configure delivery**, choose
+**File**, review the access warning and save before copying the new URL.
 
-Example frame combinations:
+**Duration** controls how long a reading stays on screen. **Poll interval**
+controls how often the device fetches the sequence. Home Assistant updates
+the feed when a sensor changes and every minute for the clock.
+
+## Edit a sequence
+
+In **0.6.0b1**, open **LaMetric** in the Home Assistant sidebar and select
+a sequence by name. Administrators can also open `/lametric-displays` directly.
+
+| What you want to do | Where to go |
+| --- | --- |
+| Add battery level to the same clock | **Add display** → find your battery sensor |
+| Change a reading | Select its row, then choose the source, duration and format |
+| Move a reading | Drag the row or use the up and down arrows |
+| Hide zero values or add a unit | **Text and visibility** |
+| Copy the Poll URL | **Copy address for LaMetric**, then paste it into **My Data DIY → Poll URL** |
+| View the URL or change delivery settings | Open **Sequence settings** using the gear next to the copy button |
+| Set up a separate rotation with its own URL | **Create another sequence** → name it → **Start sequence** |
+
+The preview updates as you edit. **Reset display** restores the selected
+row's initial settings. **Discard** drops the entire draft. **Save** publishes
+the sequence. Save before reloading the browser. If another window saved
+first, reload to get the latest settings before reapplying your edits.
+
+For a new sequence, add at least one display, then choose **Save**.
+Review the connection, select **Save and publish** and copy the new Poll URL
+into My Data DIY. Adding a display to an existing sequence keeps its URL.
+
+### Search for an icon
+
+1. Select a display and choose **Browse icons**.
+2. Type a keyword such as `solar` or `battery`. Matching images appear as you type.
+3. Choose an image to see it next to the current reading. Select **Save**
+   when the sequence looks right.
+
+For a known icon, enter its **Icon ID** directly. Use **No icon** for text
+alone. The clock uses its default icon when its ID is `0`.
+
+### Preview an existing icon
+
+- **Load original icon from LaMetric** fetches a single preview.
+- **Automatically load original icons from LaMetric** fetches missing previews
+  as you select readings. Enable this once in each browser if you want to see
+  saved icons without reopening the gallery.
+- The browser stores this preference and up to 64 preview images per user.
+  Uncached images require an internet connection. Animated icons appear as
+  still images. A failed preview leaves the configured ID intact.
+
+Home Assistant fetches up to 2,000 popular icon names when you open the
+gallery. It requests thumbnails by numeric ID. LaMetric sees the requesting
+server's IP address. Search terms and readings stay local. For other IDs,
+visit the [LaMetric gallery](https://developer.lametric.com/icons).
+
+## Native Home Assistant dialog
+
+The **Configure** dialog remains available alongside the beta panel.
+The following steps describe that dialog.
+
+### Change a display
+
+Configure opens the existing rotation directly. Add or remove readings,
+edit individual rows and choose Save changes. Closing the dialog before
+saving discards the draft. Connection and URL shows the address and lets you
+change the name or access mode. Switching to authenticated delivery does not
+remove an existing file from the unauthenticated /local/ route.
+If another dialog saves first, reopen the feed to work with the latest settings.
+Switching a source keeps the chosen format, icon and suffix. Check that the unit
+still fits the new reading. The text below the example shows the complete value.
+
+### Format a price and change its position
+
+Open the reading and choose **Number · 27.43** for two
+decimal places. Enter `ct` under **Visibility and extra text** as the suffix if the sensor already reports cents.
+The suffix labels the value without converting units. Choose zero to three
+decimal places, or keep **As reported by the sensor** to preserve the original text.
+
+Under **Order on the LaMetric**, select **Move up**, **Move down** or a specific slot.
+Check the new order in the rotation before saving. Duration, icon, source,
+format, affixes and hiding rules move together.
+
+### Preview an icon in the native dialog
+
+The editor draws an example locally when opened and after **Next**.
+The examples illustrate common symbols. Custom symbols show their number.
+The image is a snapshot and long text may be shortened in the illustration.
+The feed keeps the full value.
+
+Choose a named icon or select **Enter custom icon number** and enter an ID
+from the [LaMetric gallery](https://developer.lametric.com/icons) on the next screen.
+To see the original, select **Load original icon from LaMetric** in the preview.
+Home Assistant requests
+the thumbnail from developer.lametric.com for that ID, with no entity data.
+The gallery sees the requesting server's IP address. This opt-in preview
+enlarges the first frame of an 8 × 8 thumbnail. A missing image or offline
+gallery does not invalidate your ID. Use 0 for text without an icon on
+regular readings.
+
+## Display formats and icon examples
 
 - a power sensor + icon `27464` + `power`
 - a battery percentage sensor + icon `389` + `percent`
@@ -95,14 +181,14 @@ Example frame combinations:
 - no entity + icon `7645` + `time`
 
 The `energy` formatter reads the entity unit and scales supported values automatically between
-`Wh`, `kWh`, `MWh` and `GWh`.
+`mWh`, `Wh`, `kWh`, `MWh` and `GWh`. SI prefixes are case sensitive.
 
 The `temperature`, `voltage`, and `current` formatters read the entity unit automatically and
-render compact values such as `35.1°C`, `422.1V`, or `0.2A`.
+render compact values such as `35.1°C`, `422.1V`, or `200mA`.
 
 - `temperature` supports `°C` and `°F`
-- `voltage` supports `V` and `mV`
-- `current` supports `A` and `mA`
+- `voltage` supports `V`, `mV` and `MV`
+- `current` supports `A`, `mA` and `MA`
 
 Each frame can also be hidden automatically when the source value is `0`, empty, or unavailable.
 This is useful for values that should disappear entirely from the rotation instead of showing
@@ -110,25 +196,88 @@ This is useful for values that should disappear entirely from the rotation inste
 
 The `time` formatter renders the current Home Assistant system time in `HH:MM`.
 
-The `Use current time` preset is the simplest way to configure a clock frame:
+Choose Add current time to include a clock.
 
 - no entity is required
 - the feed refreshes automatically every minute
 - the default clock icon is `7645`
 - if a time frame is saved with icon `0`, the integration falls back to the default clock icon
 
-You can also keep using the plain `time` value format if you prefer.
+Existing time frames continue to work.
 
-## Service
+## Delivery modes
 
-You can force a refresh manually:
+### File mode
+
+Choose My Data DIY for this mode.
+
+- writes the rendered payload into `www/...`
+- feed is reachable through `/local/...`
+- anyone who can reach the URL can read it without signing in
+- use a unique, unused path for each new file. Existing feed paths continue to work
+
+If Home Assistant first creates `www` during setup, restart Home Assistant once.
+Verify the Poll URL in a browser before entering it in the app. A failed
+publication appears under Repairs. After changing paths, switching to HTTP
+or removing the integration, manually remove any obsolete public files you
+no longer want to share. Browsers and proxies may retain cached responses.
+In a local HA 2026.10.4 test, /local advertised a lifetime of 31 days.
+This does not establish how the display itself handles caching.
+
+### HTTP mode (beta)
+
+This mode serves the payload directly from the integration without writing a file.
+
+- feed is reachable under `/api/lametric_mydata_diy/<slug>`
+- designed for local-network usage inside your Home Assistant instance
+- requires Home Assistant authentication for every request
+- better suited for authenticated clients, automations, or reverse-proxy setups than for anonymous polling
+- a URL slug is suggested and can be changed under Customize address
+- no token-based public sharing is included yet
+
+The rendering logic is the same in both modes, including current-time frames and hide rules.
+
+## Troubleshooting
+
+**LaMetric is missing from the sidebar.** Check that you installed the
+panel beta, signed in as an administrator and set up at least one sequence.
+After an upgrade, restart Home Assistant and reload the page.
+
+**The preview changed but the clock still shows the old value.** Save the
+sequence, check the URL in **Sequence settings** against the app's Poll URL and
+wait for the next poll. The preview shows the Home Assistant value and
+cannot confirm what the physical clock is showing.
+
+Power frames convert W, kW, MW and mW. Unitless values are treated as watts.
+Missing or invalid power readings show `--` unless hidden.
+
+If the display lags, check the source sensor, then download diagnostics from
+the integration entry. Timestamps cover changes observed since setup, successful
+publication and the last authenticated HTTP request. File downloads and the
+actual device display cannot be observed. Check the poll interval next to the
+poll URL in My Data DIY. A [user reported a five-second setting](https://github.com/sgoelz/ha-lametric-mydata-diy/issues/1#issuecomment-4182280419).
+
+Check Home Assistant Repairs for write errors or conflicting paths. Correct
+the destination and force a refresh to retry or recreate a missing file.
+
+## Local testing
+
+Run `python3 -m unittest discover -s tests` for the standalone tests.
+For Home Assistant integration tests use an isolated Python 3.14 environment
+with `pytest-homeassistant-custom-component==0.13.375` and run
+`python -m pytest --asyncio-mode=auto tests`.
+
+## Refresh the feed manually
+
+Home Assistant normally refreshes the feed automatically. To regenerate all
+feeds immediately, run this action in **Developer tools → Actions**.
 
 ```yaml
 service: lametric_mydata_diy.refresh
 data: {}
 ```
 
-Optional:
+To refresh a single sequence, supply its configuration entry ID.
 
 ```yaml
 service: lametric_mydata_diy.refresh
@@ -154,10 +303,3 @@ Clock-frame example:
   {"text":"11:42","duration":3000,"icon":7645}
 ]}
 ```
-
-## Roadmap
-
-- configurable decimal precision for generic numeric values
-- optional direct HTTP view instead of file output
-- diagnostics and repair flow
-- richer icon guidance or a lightweight icon picker
