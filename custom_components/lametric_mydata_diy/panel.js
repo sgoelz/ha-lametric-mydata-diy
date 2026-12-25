@@ -23,7 +23,8 @@ const styles = /* CSS */ `
   --line: var(--divider-color, #ddd);
   --paper: var(--card-background-color, white);
   --ink: var(--primary-text-color, #20272a);
-  --accent: light-dark(#006c72, #74e2db);
+  --accent: var(--primary-color, var(--ha-color-fill-primary-loud-resting, var(--ink)));
+  --on-accent: var(--text-primary-color, var(--ha-color-on-primary-loud, var(--paper)));
   --pale: color-mix(in srgb, var(--accent) 10%, var(--paper));
 }
 * {
@@ -117,21 +118,24 @@ button {
   border-color: transparent;
   background: transparent;
 }
-button:hover,
-button:focus-visible {
+button:where(:enabled:hover, :focus-visible) {
   background: var(--pale);
 }
 button.primary {
-  background: #00737a;
-  color: white;
+  background: var(--accent);
+  color: var(--on-accent);
   padding-inline: 20px;
 }
-button.primary:hover {
-  background: #005e63;
+button.primary:enabled:hover {
+  background: color-mix(in srgb, var(--accent) 86%, var(--ink));
 }
 button:disabled {
   opacity: 0.48;
   cursor: default;
+}
+button.move:disabled {
+  color: var(--disabled-text-color, var(--secondary-text-color, var(--ink)));
+  opacity: 1;
 }
 button.outline {
   border-color: var(--line);
@@ -461,6 +465,8 @@ class LaMetricDisplays extends HTMLElement {
   set hass(h) {
     const old = this.h;
     this.h = h;
+    if (!old || old.themes?.darkMode !== h.themes?.darkMode)
+      this.style.colorScheme = h.themes?.darkMode ? "dark" : "light";
     if (!old) {
       this.restoreIcons();
       this.load();
@@ -640,7 +646,6 @@ class LaMetricDisplays extends HTMLElement {
   draw() {
     const { t, draft: d } = this,
       b = this.button;
-    this.style.colorScheme = this.h.themes?.darkMode ? "dark" : "light";
     this.root.innerHTML = `<style>${styles}</style><header>${b("menu", "☰", "", 'aria-label="Menu"')}<h1>${t("Meine Anzeigen", "My displays")}</h1>${b("save", t("Speichern", "Save"), "primary")}</header><div id="status" role="status"></div><main><div class="bar"><select class="feed" aria-label="${t("Anzeigefolge", "Sequence")}">${[...this.data.feeds, ...(!d.entry_id ? [d] : [])].map((f) => option(f.entry_id, f.connection.title, d.entry_id)).join("")}</select>${this.sequenceActions()}</div>
  <div class="layout"><aside><div class="bar">${this.row ? b("jump", t("Zur Vorschau", "Preview"), "jump") : ""}<h2>${t("Reihenfolge", "Order")}</h2><small>${this.rows.length} / 8</small></div>
  ${this.rows.map((r, i) => `<div class="row ${i === this.index ? "selected" : ""}" draggable="true" data-row="${i}"><span class="grip">⠿</span>${b("select", esc(this.name(r)) + `<small id="r${i}"></small>`, "name", `aria-pressed="${i === this.index}"`)}${["up", "down"].map((a, j) => b(a, j ? "↓" : "↑", "move", `aria-label="${esc(this.name(r))} ${j ? t("nach unten", "down") : t("nach oben", "up")}" ${i === (j ? this.rows.length - 1 : 0) ? "disabled" : ""}`)).join("")}</div>`).join("")}
