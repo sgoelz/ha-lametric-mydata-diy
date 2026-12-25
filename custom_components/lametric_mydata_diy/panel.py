@@ -153,7 +153,11 @@ async def save(hass, connection, msg):
 
 
 @ws.websocket_command(
-    {vol.Required("type"): DOMAIN + "/gallery", vol.Optional("icon"): ICON}
+    {
+        vol.Required("type"): DOMAIN + "/gallery",
+        vol.Optional("icon"): ICON,
+        vol.Optional("animated", default=False): bool,
+    }
 )
 @ws.require_admin
 @ws.async_response
@@ -161,15 +165,17 @@ async def gallery(hass, connection, msg):
     cache = hass.data[DOMAIN + "/gallery"]
     if "icon" in msg:
         icon = msg["icon"]
+        animated = msg["animated"]
+        key = (icon, animated)
         async with cache["slots"]:
             images = cache["images"]
-            if icon not in images:
-                img = await async_thumbnail(hass, icon)
+            if key not in images:
+                img = await async_thumbnail(hass, icon, animated=animated)
                 if img:
                     if len(images) >= 256:
                         images.pop(next(iter(images)))
-                    images[icon] = img
-            connection.send_result(msg["id"], images.get(icon, ""))
+                    images[key] = img
+            connection.send_result(msg["id"], images.get(key, ""))
         return
     async with cache["lock"]:
         if not cache.get("catalog"):
@@ -203,7 +209,7 @@ async def async_show_panel(hass):
         webcomponent_name="lametric-displays",
         sidebar_title="LaMetric",
         sidebar_icon="mdi:clock-digital",
-        module_url=ASSET + "?v=0.6.0b1",
+        module_url=ASSET + "?v=0.6.0b1.2",
         require_admin=True,
         config_panel_domain=DOMAIN,
     )

@@ -44,7 +44,10 @@ async def test_panel(hass, enable_custom_integrations, tmp_path, hass_ws_client)
     with patch.object(panel, "async_thumbnail", return_value="thumb") as lookup:
         for _ in range(2):
             assert (await call("gallery", icon=123))["result"] == "thumb"
-        lookup.assert_awaited_once_with(hass, 123)
+        lookup.assert_awaited_once_with(hass, 123, animated=False)
+        await call("gallery", icon=123, animated=True)
+        lookup.assert_awaited_with(hass, 123, animated=True)
+        assert lookup.await_count == 2
     path = tmp_path / draft["connection"]["output_path"]
     assert not path.exists()
     created = await call("save", **draft)

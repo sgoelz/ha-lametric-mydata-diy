@@ -25,11 +25,55 @@ def _thumbnail(data: bytes) -> str:
         return "data:image/png;base64," + b64encode(output.getvalue()).decode("ascii")
 
 
-async def async_thumbnail(hass: HomeAssistant, icon: int) -> str:
-    """Send only a numeric ID. Never follow redirects or persist remote files."""
+def _animation(data: bytes) -> str:
+    """Rebuild small GIFs without forwarding remote metadata to the frontend."""
+    with Image.open(BytesIO(data), formats=["GIF"]) as source:
+        if source.size != (8, 8):
+            return ""
+        frames, delays = [], []
+        for index in range(121):
+            try:
+                source.seek(index)
+            except EOFError:
+                break
+            if index == 120 or source.size != (8, 8):
+                return ""
+            frame = Image.new("RGBA", (10, 10), "#111619")
+            frame.alpha_composite(source.convert("RGBA"), (1, 1))
+            frames.append(frame.convert("RGB"))
+            delays.append(max(20, int(source.info.get("duration", 100))))
+        if len(frames) < 2:
+            return ""
+        output = BytesIO()
+        frames[0].save(
+            output,
+            "GIF",
+            save_all=True,
+            append_images=frames[1:],
+            duration=delays,
+            loop=0,
+            optimize=True,
+        )
+        if output.tell() > _LIMIT:
+            return ""
+        return "data:image/gif;base64," + b64encode(output.getvalue()).decode("ascii")
+
+
+async def async_thumbnail(
+    hass: HomeAssistant, icon: int, *, animated: bool = False
+) -> str:
+    """Keep the native editor static and fall back to PNG for still icons."""
     if not 1 <= icon <= 999999:
         return ""
-    url = f"https://developer.lametric.com/content/apps/icon_thumbs/{icon}.png"
+    if animated:
+        image = await _fetch_thumbnail(hass, icon, "gif")
+        if image:
+            return image
+    return await _fetch_thumbnail(hass, icon, "png")
+
+
+async def _fetch_thumbnail(hass: HomeAssistant, icon: int, extension: str) -> str:
+    url = f"https://developer.lametric.com/content/apps/icon_thumbs/{icon}.{extension}"
     try:
         async with asyncio.timeout(5):
             async with async_get_clientsession(hass).get(
@@ -42,11 +86,14 @@ async def async_thumbnail(hass: HomeAssistant, icon: int) -> str:
                     data.extend(chunk)
                     if len(data) > _LIMIT:
                         return ""
-        return await hass.async_add_executor_job(_thumbnail, bytes(data))
+        decoder = _animation if extension == "gif" else _thumbnail
+        return await hass.async_add_executor_job(decoder, bytes(data))
     except (
         TimeoutError,
         ClientError,
         OSError,
+        EOFError,
+        SyntaxError,
         ValueError,
         Image.DecompressionBombError,
     ):

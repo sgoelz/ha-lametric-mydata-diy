@@ -359,3 +359,43 @@ async def test_local_preview_and_refresh(hass, enable_custom_integrations):
         assert "icon" not in result["menu_options"]
         client.assert_not_called()
     flow.async_abort(key)
+
+
+def test_animation_preserves_timing_and_pixel_art():
+    from base64 import b64decode
+
+    from custom_components.lametric_mydata_diy.icons import _animation
+
+    data = BytesIO()
+    red = Image.new("RGB", (8, 8), "red")
+    blue = Image.new("RGB", (8, 8), "blue")
+    red.save(data, "GIF", save_all=True, append_images=[blue], duration=[100, 250])
+    uri = _animation(data.getvalue())
+    assert uri.startswith("data:image/gif;base64,")
+    with Image.open(BytesIO(b64decode(uri.split(",")[1]))) as image:
+        assert image.n_frames == 2
+        assert image.info["loop"] == 0
+        for i, (delay, color) in enumerate([(100, (255, 0, 0)), (250, (0, 0, 255))]):
+            image.seek(i)
+            assert image.info["duration"] == delay
+            assert image.convert("RGB").getpixel((1, 1)) == color
+    assert _thumbnail(data.getvalue()).startswith("data:image/png;base64,")
+
+
+@pytest.mark.parametrize("size,count", [(9, 2), (8, 1), (8, 121)])
+def test_animation_limits(size, count):
+    from custom_components.lametric_mydata_diy.icons import _animation
+
+    images = [Image.new("RGB", (size, size), (i, 0, 0)) for i in range(count)]
+    data = BytesIO()
+    images[0].save(data, "GIF", save_all=True, append_images=images[1:])
+    assert not _animation(data.getvalue())
+
+
+async def test_animation_falls_back_to_png(hass):
+    with patch(
+        "custom_components.lametric_mydata_diy.icons._fetch_thumbnail",
+        side_effect=["", "png"],
+    ) as fetch:
+        assert await async_thumbnail(hass, 389, animated=True) == "png"
+        assert [c.args[2] for c in fetch.await_args_list] == ["gif", "png"]

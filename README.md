@@ -119,8 +119,10 @@ alone. The clock uses its default icon when its ID is `0`.
   as you select readings. Enable this once in each browser if you want to see
   saved icons without reopening the gallery.
 - The browser stores this preference and up to 64 preview images per user.
-  Uncached images require an internet connection. Animated icons appear as
-  still images. A failed preview leaves the configured ID intact.
+  Uncached images require an internet connection. The sidebar plays animated
+  icons in the gallery and preview unless your
+  system requests reduced motion. The native dialog uses a still image.
+  A failed preview leaves the configured ID intact.
 
 Home Assistant fetches up to 2,000 popular icon names when you open the
 gallery. It requests thumbnails by numeric ID. LaMetric sees the requesting

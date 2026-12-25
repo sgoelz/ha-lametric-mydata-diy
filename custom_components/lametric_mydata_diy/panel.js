@@ -220,6 +220,9 @@ aside {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+.screen img, .tiles img {
+  image-rendering: pixelated;
+}
 .screen img {
   width: 60px;
 }
@@ -437,12 +440,23 @@ class LaMetricDisplays extends HTMLElement {
   get previewKey() {
     return "lametric-preview:" + this.h.user.id;
   }
+  motion = matchMedia("(prefers-reduced-motion: reduce)");
+  get iconKey() {
+    return this.previewKey + (this.motion.matches ? ":icons" : ":icons-motion");
+  }
+  onMotionChange = () => {
+    this.images = new Map();
+    this.pending = new Map();
+    this.lastIcon = null;
+    this.restoreIcons();
+    if (this.draft) this.draw();
+  };
   restoreIcons() {
     try {
       this.opted = localStorage.getItem(this.previewKey) === "on";
-      const entries = JSON.parse(localStorage.getItem(this.previewKey + ":icons") || "[]");
+      const entries = JSON.parse(localStorage.getItem(this.iconKey) || "[]");
       for (const [id, src] of entries.slice(-64)) {
-        if (Number.isInteger(id) && typeof src === "string" && /^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(src))
+        if (Number.isInteger(id) && typeof src === "string" && /^data:image\/(?:png|gif);base64,[a-zA-Z0-9+/]+=*$/.test(src))
           this.images.set(id, src);
       }
     } catch {
@@ -453,7 +467,7 @@ class LaMetricDisplays extends HTMLElement {
     if (!src || this.lastIcon === id) return;
     this.lastIcon = id;
     try {
-      const key = this.previewKey + ":icons";
+      const key = this.iconKey;
       const cache = new Map(JSON.parse(localStorage.getItem(key) || "[]"));
       cache.delete(id);
       cache.set(id, src);
@@ -479,6 +493,7 @@ class LaMetricDisplays extends HTMLElement {
       this.refresh();
   }
   connectedCallback() {
+    this.motion.addEventListener("change", this.onMotionChange);
     this.timer = setInterval(() => {
       if (
         this.draft &&
@@ -526,6 +541,7 @@ class LaMetricDisplays extends HTMLElement {
     }
   };
   disconnectedCallback() {
+    this.motion.removeEventListener("change", this.onMotionChange);
     if (this.dirty && !this.busy)
       drafts.set(this.h.user.id, {
         original: this.original,
@@ -732,9 +748,15 @@ class LaMetricDisplays extends HTMLElement {
           const icon = src
             ? `<img alt="LaMetric ${id}" src="${esc(src)}">`
             : missing && load && !failed ? "<em>…</em>" : "";
-          this.$(".screen").innerHTML = f
-            ? icon + "<b>" + esc(f.text) + "</b>"
-            : "<em>" + t("Ausgeblendet", "Hidden") + "</em>";
+          const screen = this.$(".screen");
+          // Preserve playback position while the sensor value updates.
+          if (src && screen.querySelector("img")?.getAttribute("src") === src) {
+            screen.querySelector("b").textContent = f.text;
+          } else {
+            screen.innerHTML = f
+              ? icon + "<b>" + esc(f.text) + "</b>"
+              : "<em>" + t("Ausgeblendet", "Hidden") + "</em>";
+          }
           if (src) this.rememberIcon(id, src);
           if (load && missing && !failed)
             this.image(id).then(() => {
@@ -751,15 +773,13 @@ class LaMetricDisplays extends HTMLElement {
     }, 100);
   }
   async image(id) {
-    if (this.images.has(id)) return this.images.get(id);
-    if (!this.pending.has(id))
-      this.pending.set(
-        id,
-        this.api("gallery", { icon: id }).catch(() => ""),
-      );
-    const src = await this.pending.get(id);
-    this.images.set(id, src);
-    this.pending.delete(id);
+    const { images, pending } = this;
+    if (images.has(id)) return images.get(id);
+    if (!pending.has(id))
+      pending.set(id, this.api("gallery", { icon: id, animated: !this.motion.matches }).catch(() => ""));
+    const src = await pending.get(id);
+    images.set(id, src);
+    pending.delete(id);
     return src;
   }
   search() {
@@ -846,6 +866,8 @@ class LaMetricDisplays extends HTMLElement {
       else el.value = this.draft.entry_id;
     } else if (el.id === "query") {
       this.query = el.value;
+      this.$(".tiles").replaceChildren();
+      this.$("#more").replaceChildren();
       this.page = 0;
       clearTimeout(this.debounce);
       this.debounce = setTimeout(() => this.search(), 180);
