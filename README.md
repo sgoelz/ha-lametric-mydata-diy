@@ -9,7 +9,7 @@ three seconds, then the current time. All three share **one Poll URL**.
   Each sequence has its own Poll URL.
 
 > **Version guide**
-> This README covers the v0.6.0b2 beta with the **My displays** editor.
+> This README covers the v0.6.0b3 beta with the **My displays** editor.
 > For stable installations, see the [stable instructions](https://github.com/sgoelz/ha-lametric-mydata-diy/blob/main/README.md).
 
 ## Upgrading an existing installation
@@ -17,7 +17,9 @@ three seconds, then the current time. All three share **one Poll URL**.
 Back up Home Assistant, install the beta, restart Home Assistant and reload
 your browser. Keep your integration entries and their display settings.
 
-- **From v0.4.0** your existing local webhook continues to work.
+- **From v0.4.0 or v0.6.0b2** keep your existing Poll URL. If Beta 2
+  lost your manually entered Home Assistant address, enter it again in
+  **Sequence settings → Configure delivery**, then save the sequence.
 - **From v0.6.0b1 or an older file-based release** replace each Poll URL
   once. Open **LaMetric** in the sidebar as an administrator, select the
   sequence and choose **Copy Poll URL**. Paste it into **My Data DIY → Poll URL**
@@ -37,7 +39,7 @@ feed files. The integration leaves existing files untouched.
 
 1. Open **HACS** in the Home Assistant sidebar.
 2. Search for **LaMetric My Data DIY** and open the integration.
-3. Select **Download** and choose `v0.6.0b2` if available. If the beta
+3. Select **Download** and choose `v0.6.0b3` if available. If the beta
    is missing from the list, use the manual instructions below.
 4. Restart Home Assistant and reload your browser.
 5. For a new installation, continue with [First setup](#first-setup).
@@ -46,7 +48,7 @@ feed files. The integration leaves existing files untouched.
 ### Manual installation or beta upgrade
 
 Download the beta ZIP from the [release list](https://github.com/sgoelz/ha-lametric-mydata-diy/releases)
-if available, or use the locally built `lametric-0.6.0b2.zip`,
+if available, or use the locally built `lametric-0.6.0b3.zip`,
 and extract it. Copy the complete `lametric_mydata_diy` folder into your
 Home Assistant `custom_components` directory. If upgrading, replace the
 previous integration folder. Check that `manifest.json` and `panel.js`
@@ -55,7 +57,7 @@ Restart Home Assistant and reload the browser.
 
 ## First setup
 
-These steps use the labels in the 0.6.0b2 setup dialog.
+These steps use the labels in the 0.6.0b3 setup dialog.
 
 1. Open **Settings → Devices & services → Add integration** and search for
    **LaMetric My Data DIY**. This creates your first sequence.
@@ -82,7 +84,7 @@ the feed when a sensor changes and every minute for the clock.
 
 ## Edit a sequence
 
-In **0.6.0b2**, open **LaMetric** in the Home Assistant sidebar and select
+In **0.6.0b3**, open **LaMetric** in the Home Assistant sidebar and select
 a sequence by name. Administrators can also open `/lametric-displays` directly.
 
 | What you want to do | Where to go |
@@ -218,6 +220,16 @@ Home Assistant serves the latest JSON from memory on local GET requests and
 sets `Cache-Control: no-store`. Keep the clock on the same trusted network.
 Anyone with local access and the URL can read the values. Do not expose the
 webhook through a public proxy or include its URL in screenshots or bug reports.
+
+## Editing older sequences in Beta 3
+
+- Empty source slots stay hidden on the clock. You can edit other readings
+  without first filling or deleting those slots.
+- A saved duration above 10 seconds appears alongside the usual choices.
+  You can keep it or shorten it. Once you save a shorter duration, the
+  standard range of 1 to 10 seconds applies.
+- Disabled sequences are hidden in the editor. Re-enable the integration
+  entry in Home Assistant and reload the editor to see it again.
 
 ## Troubleshooting
 

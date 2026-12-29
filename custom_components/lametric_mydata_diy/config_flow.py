@@ -137,6 +137,8 @@ def _suggest(state):
 def _origin(raw):
     """Only display an HTTP(S) origin with no credentials, path or query."""
     try:
+        if not isinstance(raw, str):
+            return ""
         parts = urlsplit(raw.strip())
         host = parts.hostname
         if (
@@ -500,7 +502,7 @@ class _FeedSteps:
                 for key in (CONF_PREFIX, CONF_SUFFIX):
                     changed[key] = details.get(key, "")
             changed.update(details)
-            changed[CONF_DURATION] = round(user_input[CONF_DURATION] * 1000)
+            changed[CONF_DURATION] = round(float(user_input[CONF_DURATION]) * 1000)
             custom = user_input[CONF_ICON] == "custom"
             if not custom:
                 changed[CONF_ICON] = int(user_input[CONF_ICON])
@@ -544,9 +546,22 @@ class _FeedSteps:
             schema[vol.Required(CONF_FORMAT, default=row[CONF_FORMAT])] = _choice(
                 [f for f in FORMAT_OPTIONS if f != FORMAT_TIME], "value_format"
             )
-        schema[vol.Required(CONF_DURATION, default=row[CONF_DURATION] / 1000)] = (
-            _number(1, 10, 0.5, "s")
-        )
+        seconds = row[CONF_DURATION] / 1000
+        if seconds > 10:
+            # Offer the original value alongside the normal half-second choices.
+            durations = [seconds, *(n / 2 for n in range(2, 21))]
+            schema[vol.Required(CONF_DURATION, default=str(seconds))] = SelectSelector(
+                SelectSelectorConfig(
+                    options=[
+                        {"value": str(value), "label": f"{value:g} s"}
+                        for value in durations
+                    ]
+                )
+            )
+        else:
+            schema[vol.Required(CONF_DURATION, default=seconds)] = _number(
+                1, 10, 0.5, "s"
+            )
         if len(self._rows) > 1:
             positions = []
             for slot in range(1, len(self._rows) + 1):

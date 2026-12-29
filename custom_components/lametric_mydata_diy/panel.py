@@ -1,6 +1,7 @@
 """Admin-only display editor. All writes go through the native flows."""
 
 import asyncio
+from collections import Counter
 from pathlib import Path
 
 import voluptuous as vol
@@ -31,7 +32,7 @@ ROWS = vol.All(
             vol.Required("enabled"): bool,
             vol.Required("current_time"): bool,
             vol.Required("icon"): ICON,
-            vol.Required("duration"): vol.All(int, vol.Range(min=1000, max=10000)),
+            vol.Required("duration"): vol.All(int, vol.Range(min=1000)),
             vol.Required("format"): vol.In(FORMAT_OPTIONS),
             vol.Required("hide_when"): vol.In(HIDE_WHEN_OPTIONS),
             vol.Required("prefix"): TEXT,
@@ -58,7 +59,9 @@ def _model(hass, entry=None):
 @ws.require_admin
 @ws.async_response
 async def load(hass, connection, msg):
-    entries = hass.config_entries.async_entries(DOMAIN)
+    entries = hass.config_entries.async_entries(
+        DOMAIN, include_disabled=False, include_ignore=False
+    )
     connection.send_result(
         msg["id"], {"feeds": [_model(hass, e) for e in entries], "blank": _model(hass)}
     )
@@ -85,23 +88,46 @@ async def preview(hass, connection, msg):
     )
 
 
+def _empty_slots(rows):
+    """Existing enabled placeholders render nothing until given a source."""
+    return sum(
+        1
+        for row in rows
+        if row["enabled"]
+        and not row["entity_id"]
+        and not row["current_time"]
+        and row["format"] != "time"
+    )
+
+
+def _long_durations(rows):
+    """Only carry forward legacy values above the normal ten-second limit."""
+    return Counter(row["duration"] for row in rows if row["duration"] > 10000)
+
+
 async def async_save(hass, msg):
     """Use a private initial input and complete only the expected menu."""
     entry_id = msg["entry_id"]
     rows = msg["rows"]
-    if not rows or any(
-        not r["entity_id"]
-        and not r["current_time"]
-        and r["format"] != "time"
-        and r["enabled"]
-        for r in rows
+    entry = hass.config_entries.async_get_entry(entry_id) if entry_id else None
+    if entry_id and (
+        not entry
+        or entry.domain != DOMAIN
+        or entry.disabled_by is not None
+        or entry.source == config_entries.SOURCE_IGNORE
+        or entry.modified_at.isoformat() != msg["revision"]
     ):
+        return {"error": "stale_edit"}
+
+    # Compare against persisted rows, independent of the current display order.
+    previous = _model(hass, entry)["rows"] if entry else []
+    if not rows or _empty_slots(rows) > _empty_slots(previous):
         return {"error": "choose_source"}
+    if _long_durations(rows) - _long_durations(previous):
+        return {"error": "duration_invalid"}
+
     data = {"_panel": PanelDraft(rows, msg["revision"], msg.get("connection"))}
     if entry_id:
-        entry = hass.config_entries.async_get_entry(entry_id)
-        if not entry or entry.domain != DOMAIN:
-            return {"error": "stale_edit"}
         manager = hass.config_entries.options
         result = await manager.async_init(entry_id, data=data)
     else:
@@ -200,7 +226,7 @@ async def async_show_panel(hass):
         webcomponent_name="lametric-displays",
         sidebar_title="LaMetric",
         sidebar_icon="mdi:clock-digital",
-        module_url=ASSET + "?v=0.6.0b2",
+        module_url=ASSET + "?v=0.6.0b3",
         require_admin=True,
         config_panel_domain=DOMAIN,
     )

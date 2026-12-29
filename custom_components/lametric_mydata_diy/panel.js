@@ -559,7 +559,9 @@ class LaMetricDisplays extends HTMLElement {
       this.data = await this.api("load");
       const saved = drafts.get(this.h.user.id);
       drafts.delete(this.h.user.id);
-      if (saved && !id) {
+      const draftId = saved?.draft.entry_id;
+      const missing = draftId && !this.data.feeds.some((f) => f.entry_id === draftId);
+      if (saved && !id && !missing) {
         Object.assign(this, saved);
         this.draw();
         this.status(this.t("Entwurf wiederhergestellt", "Draft restored"));
@@ -570,6 +572,12 @@ class LaMetricDisplays extends HTMLElement {
           this.data.feeds[0] ||
           this.data.blank,
       );
+      if (missing && !id) {
+        this.status(this.t(
+          "Entwurf nicht geladen. Die Anzeigefolge ist deaktiviert oder wurde entfernt.",
+          "Draft unavailable. The sequence was disabled or removed.",
+        ));
+      }
       return true;
     } catch {
       if (id) return false;
@@ -675,6 +683,16 @@ class LaMetricDisplays extends HTMLElement {
       .map(([k, l]) => option(k, l, v))
       .join("")}</select></label>`;
   }
+  durationField(row) {
+    const label = this.t("Dauer in Sekunden", "Duration in seconds");
+    const original = this.undo.get(row)?.duration ?? row.duration;
+    if (original > 10000) {
+      const choices = { [original]: original / 1000 + " s" };
+      for (let ms = 1000; ms <= 10000; ms += 500) choices[ms] = ms / 1000 + " s";
+      return this.select("duration", label, choices, String(row.duration));
+    }
+    return this.field("duration", label, row.duration / 1000, 'type="number" step=".5" min="1" max="10" required');
+  }
   editor() {
     const { row: r, t, button: b } = this,
       clock = r.current_time || r.format === "time";
@@ -694,7 +712,7 @@ class LaMetricDisplays extends HTMLElement {
       );
     return `<div class="actions" style="justify-content:space-between"><h2>${t("Vorschau", "Preview")}</h2><small>${this.index + 1} / ${this.rows.length}</small></div><div class="screen" aria-live="polite"></div><small id="visibility-status" role="status"></small><small id="image-status" role="status"></small>
  <div class="actions">${b("source", esc(this.name(r)) + " ▾", "outline")}<small>${!clock ? esc(r.entity_id) : ""}</small></div>
- <div class="pair">${this.field("duration", t("Dauer in Sekunden", "Duration in seconds"), r.duration / 1000, 'type="number" step=".5" min="1" max="10" required')}${clock ? "" : this.select("format", t("Zahlenformat", "Format"), formats, r.format)}</div>
+ <div class="pair">${this.durationField(r)}${clock ? "" : this.select("format", t("Zahlenformat", "Format"), formats, r.format)}</div>
  <div class="actions split"><h2>${t("Symbol", "Icon")}</h2>${b("gallery", this.gallery ? t("Schließen", "Close") : t("Symbole durchsuchen", "Browse icons"), "outline")}</div>
  ${this.gallery ? `<label>${t("Symbol suchen", "Search icons")}<input id="query" placeholder="${t("Sonne, Batterie, Haus …", "Sun, battery, home …")}" value="${esc(this.query)}"></label><div class="tiles"></div><div id="more"></div>` : ""}
  <label><input id="auto-icons" type="checkbox" ${this.opted ? "checked" : ""}> ${t("Originalsymbole automatisch von LaMetric laden", "Automatically load original icons from LaMetric")}</label>
@@ -889,11 +907,16 @@ class LaMetricDisplays extends HTMLElement {
     } else if (el.id === "entity") this.sources();
     else if (k && !el.closest("dialog")) {
       if (!el.checkValidity()) return;
+      if (k === "duration") {
+        this.row.duration = Number(el.value) * (el.type === "number" ? 1000 : 1);
+        this.refresh();
+        return;
+      }
       this.row[k] =
         el.type === "checkbox"
           ? el.checked
           : el.type === "number"
-            ? Number(el.value) * (k === "duration" ? 1000 : 1)
+            ? Number(el.value)
             : el.value;
       this.refresh();
     }
@@ -999,6 +1022,7 @@ ${b(fresh ? "start" : save ? "publish" : "apply", fresh ? t("Folge beginnen", "S
       const res = await this.api("save", args);
       if (res.error) {
         const errors = {
+          duration_invalid: t("Wähle eine Dauer von 1 bis 10 Sekunden.", "Choose a duration between 1 and 10 seconds."),
           choose_source: t("Bitte eine Quelle auswählen.", "Choose a source."),
           stale_edit: t(
             "Anderswo geändert. Dein Entwurf bleibt hier. Lade die Seite für den neuen Stand neu.",

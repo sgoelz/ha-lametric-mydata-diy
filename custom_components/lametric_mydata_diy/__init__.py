@@ -531,7 +531,6 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     for settings in (data, options):
         settings.pop("delivery_mode", None)
         settings.pop("http_slug", None)
-        settings.pop("display_origin", None)
     old_paths = {settings.pop("output_path", None) for settings in (data, options)}
     options.pop(CONF_WEBHOOK_ID, None)
     if not data.get(CONF_WEBHOOK_ID):
