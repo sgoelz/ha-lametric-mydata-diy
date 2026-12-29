@@ -1,6 +1,5 @@
 """Regression cases for the independent beta audit."""
 
-import asyncio
 from unittest.mock import patch
 
 import pytest
@@ -23,51 +22,6 @@ async def submit(flow, key, action):
     )
 
 
-async def prepare(hass, target):
-    flow = hass.config_entries.flow
-    key = (
-        await flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
-    )["flow_id"]
-    await submit(flow, key, {"clock": True})
-    await submit(flow, key, "connection")
-    r = await submit(flow, key, "file")
-    data = {"title": "Test", "advanced": {"output_path": target}}
-    if "address" in r["data_schema"].schema:
-        data["address"] = "http://homeassistant.local:8123"
-    assert (await submit(flow, key, data))["step_id"] == "confirm_file"
-    return key
-
-
-async def test_parallel_claim(hass, enable_custom_integrations, tmp_path):
-    hass.config.config_dir = str(tmp_path)
-    flow = hass.config_entries.flow
-    keys = [await prepare(hass, "www/test.json") for _ in range(2)]
-    results = await asyncio.gather(*(submit(flow, key, "save") for key in keys))
-    await hass.async_block_till_done()
-    entries = hass.config_entries.async_entries(DOMAIN)
-    for entry in entries:
-        await hass.config_entries.async_unload(entry.entry_id)
-    assert len(entries) == 1
-    assert (
-        sum(
-            r.get("errors", {}).get("base") == "output_path_not_unique" for r in results
-        )
-        == 1
-    )
-
-
-async def test_unowned_file(hass, enable_custom_integrations, tmp_path):
-    hass.config.config_dir = str(tmp_path)
-    key = await prepare(hass, "www/test.json")
-    path = tmp_path / "www/test.json"
-    path.parent.mkdir(exist_ok=True)
-    path.write_text('{"keep":1}')
-    result = await submit(hass.config_entries.flow, key, "save")
-    await hass.async_block_till_done()
-    assert path.read_text() == '{"keep":1}'
-    assert result["errors"]["base"] == "file_exists"
-
-
 async def test_old_flow(hass, enable_custom_integrations, tmp_path):
     hass.config.config_dir = str(tmp_path)
     entry = MockConfigEntry(
@@ -83,19 +37,18 @@ async def test_old_flow(hass, enable_custom_integrations, tmp_path):
     assert await hass.config_entries.async_setup(entry.entry_id)
     flow = hass.config_entries.options
     a, b = [(await flow.async_init(entry.entry_id))["flow_id"] for _ in range(2)]
-    await submit(flow, a, "connection")
-    r = await submit(flow, a, "http")
+    r = await submit(flow, a, "connection")
     data = {"title": "Old"}
     if "address" in r["data_schema"].schema:
         data["address"] = "http://homeassistant.local:8123"
     await submit(flow, a, data)
     await submit(flow, a, "save")
     await hass.async_block_till_done()
-    (tmp_path / "www/test.json").unlink()
+
     r = await submit(flow, b, "save")
     await hass.async_block_till_done()
     await hass.config_entries.async_unload(entry.entry_id)
-    assert entry.options["delivery_mode"] == "http"
+    assert "webhook_id" not in entry.options
     assert not (tmp_path / "www/test.json").exists()
     assert r["reason"] == "stale_edit"
 
@@ -110,8 +63,6 @@ async def test_existing_without_origin(hass, enable_custom_integrations):
     ):
         key = (await flow.async_init(entry.entry_id))["flow_id"]
     r = await submit(flow, key, "connection")
-    assert r["step_id"] == "missing_address"
-    r = await submit(flow, key, "file")
     assert "address" in r["data_schema"].schema
     flow.async_abort(key)
 
@@ -179,76 +130,6 @@ async def test_negative_percent(hass):
     assert _format_value(hass.states.get("sensor.delta"), "percent") == "-12%"
 
 
-async def test_switch_waits_for_publication(hass, enable_custom_integrations, tmp_path):
-    from custom_components import lametric_mydata_diy as integration
-
-    hass.config.config_dir = str(tmp_path)
-    hass.states.async_set("sensor.pv", "12")
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title="Old",
-        data={
-            "frame_count": 1,
-            "frame_1_entity_id": "sensor.pv",
-            "frame_1_enabled": True,
-            "output_path": "www/test.json",
-        },
-    )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    flow = hass.config_entries.options
-    key = (await flow.async_init(entry.entry_id))["flow_id"]
-    await submit(flow, key, "connection")
-    r = await submit(flow, key, "http")
-    data = {"title": "Old"}
-    if "address" in r["data_schema"].schema:
-        data["address"] = "http://homeassistant.local:8123"
-    confirm = await submit(flow, key, data)
-    assert "www/test.json" in confirm["description_placeholders"]["warning"]
-    started = asyncio.Event()
-    release = asyncio.Event()
-    real = integration.async_checked_target
-
-    async def paused(*args):
-        path = await real(*args)
-        started.set()
-        await release.wait()
-        return path
-
-    writer = integration._writers(hass)[entry.entry_id]
-    with patch.object(integration, "async_checked_target", side_effect=paused):
-        task = asyncio.create_task(writer.async_write_payload(force=True))
-        await asyncio.wait_for(started.wait(), 3)
-        switch = asyncio.create_task(submit(flow, key, "save"))
-        await asyncio.sleep(0)
-        try:
-            assert not switch.done()
-        finally:
-            release.set()
-        await asyncio.gather(task, switch)
-    await hass.async_block_till_done()
-    file = tmp_path / "www/test.json"
-    assert file.exists()
-    file.unlink()
-    hass.states.async_set("sensor.pv", "133")
-    await hass.async_block_till_done()
-    assert not file.exists()
-    await hass.config_entries.async_unload(entry.entry_id)
-
-
-async def test_initial_write_failure(hass, enable_custom_integrations, tmp_path):
-    hass.config.config_dir = str(tmp_path)
-    key = await prepare(hass, "www/test.json")
-    with patch(
-        "custom_components.lametric_mydata_diy.config_flow._reserve_file",
-        side_effect=PermissionError,
-    ):
-        result = await submit(hass.config_entries.flow, key, "save")
-    assert result["errors"]["base"] == "write_failed"
-    assert not hass.config_entries.async_entries(DOMAIN)
-    assert not (tmp_path / "www/test.json").exists()
-
-
 async def test_invalid_percent(hass, enable_custom_integrations):
     hass.states.async_set("sensor.delta", "abc", {"unit_of_measurement": "%"})
     flow = hass.config_entries.flow
@@ -258,36 +139,6 @@ async def test_invalid_percent(hass, enable_custom_integrations):
     r = await submit(flow, key, {"sources": ["sensor.delta"]})
     assert "Check value or unit" in r["description_placeholders"]["detail_1"]
     flow.async_abort(key)
-
-
-@pytest.mark.parametrize("existing", [False, True])
-async def test_frontend_first_file(
-    hass, enable_custom_integrations, tmp_path, hass_client, existing
-):
-    from homeassistant.setup import async_setup_component
-
-    hass.config.config_dir = str(tmp_path)
-    if existing:
-        (tmp_path / "www").mkdir(exist_ok=True)
-    assert await async_setup_component(hass, "frontend", {})
-    key = await prepare(hass, "www/test.json")
-    result = await submit(hass.config_entries.flow, key, "save")
-    await hass.async_block_till_done()
-    client = await hass_client()
-    response = await client.get("/local/test.json", headers={"Authorization": ""})
-    assert response.status == (200 if existing else 404)
-    if existing:
-        assert (await response.json())["frames"]
-    else:
-        import json
-        from pathlib import Path
-
-        root = Path(__file__).parents[2] / "custom_components" / DOMAIN / "translations"
-        for lang, word in [("de", "neu"), ("en", "restart")]:
-            copy = json.loads((root / f"{lang}.json").read_text())["config"]
-            assert word in copy["create_entry"]["file"]
-            assert word in copy["step"]["confirm_file"]["description"]
-    await hass.config_entries.async_unload(result["result"].entry_id)
 
 
 @pytest.mark.parametrize(
@@ -303,70 +154,6 @@ async def test_frontend_first_file(
 async def test_small_units(hass, unit, fmt, expected):
     hass.states.async_set("sensor.test", "20", {"unit_of_measurement": unit})
     assert _format_value(hass.states.get("sensor.test"), fmt) == expected
-
-
-def test_exclusive_fallback(tmp_path):
-    import errno
-
-    from custom_components.lametric_mydata_diy.config_flow import _reserve_file
-
-    path = tmp_path / "test.json"
-    with patch("os.link", side_effect=OSError(errno.EOPNOTSUPP, "unsupported")):
-        _reserve_file(path)
-        path.write_text("unchanged")
-        with pytest.raises(FileExistsError):
-            _reserve_file(path)
-    assert path.read_text() == "unchanged"
-
-
-async def test_reload_and_options(hass, enable_custom_integrations, tmp_path):
-    from custom_components import lametric_mydata_diy as integration
-
-    hass.config.config_dir = str(tmp_path)
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title="Old",
-        data={
-            "frame_count": 1,
-            "frame_1_entity_id": "sensor.pv",
-            "frame_1_enabled": True,
-            "output_path": "www/test.json",
-        },
-    )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    flow = hass.config_entries.options
-    key = (await flow.async_init(entry.entry_id))["flow_id"]
-    await submit(flow, key, "connection")
-    r = await submit(flow, key, "http")
-    data = {"title": "Old"}
-    if "address" in r["data_schema"].schema:
-        data["address"] = "http://homeassistant.local:8123"
-    await submit(flow, key, data)
-    release = asyncio.Event()
-    started = asyncio.Event()
-    real = integration.async_checked_target
-
-    async def paused(*args):
-        path = await real(*args)
-        started.set()
-        await release.wait()
-        return path
-
-    with patch.object(integration, "async_checked_target", side_effect=paused):
-        task = asyncio.create_task(hass.config_entries.async_reload(entry.entry_id))
-        await asyncio.wait_for(started.wait(), 3)
-        switch = asyncio.create_task(submit(flow, key, "save"))
-        await asyncio.sleep(0)
-        try:
-            assert not switch.done()
-        finally:
-            release.set()
-        await asyncio.gather(task, switch)
-    await hass.async_block_till_done()
-    assert entry.options["delivery_mode"] == "http"
-    assert integration._writers(hass)[entry.entry_id].delivery_mode == "http"
-    await hass.config_entries.async_unload(entry.entry_id)
 
 
 def test_legacy_units_are_unambiguous():

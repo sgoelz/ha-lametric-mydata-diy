@@ -9,32 +9,44 @@ three seconds, then the current time. All three share **one Poll URL**.
   Each sequence has its own Poll URL.
 
 > **Version guide**
-> This branch includes changes since [v0.6.0b1](https://github.com/sgoelz/ha-lametric-mydata-diy/releases/tag/v0.6.0b1).
-> Theme colors, animated icons and previews of hidden readings are available
-> in the branch source. The original beta ZIP still shows static previews.
-> For the stable release, see the [v0.3.1 instructions](https://github.com/sgoelz/ha-lametric-mydata-diy/blob/v0.3.1/README.md).
+> This README covers the v0.6.0b2 beta with the **My displays** editor.
+> For stable installations, see the [stable instructions](https://github.com/sgoelz/ha-lametric-mydata-diy/blob/main/README.md).
 
-**Upgrading an existing installation?** Back up Home Assistant before trying
-the beta. Keep your existing integration entries. After restarting, sign in
-as an administrator and open **LaMetric** in the sidebar. Your sequences
-and Poll URLs carry over. [Edit an existing sequence](#edit-a-sequence)
-without running setup again.
+## Upgrading an existing installation
+
+Back up Home Assistant, install the beta, restart Home Assistant and reload
+your browser. Keep your integration entries and their display settings.
+
+- **From v0.4.0** your existing local webhook continues to work.
+- **From v0.6.0b1 or an older file-based release** replace each Poll URL
+  once. Open **LaMetric** in the sidebar as an administrator, select the
+  sequence and choose **Copy Poll URL**. Paste it into **My Data DIY → Poll URL**
+  in the LaMetric app and verify that the clock receives fresh readings.
+- **From authenticated HTTP mode** update any local clients to the new URL.
+  The old endpoint is retired. The new URL grants read access on the local
+  network without signing in. Keep it private.
+
+**Check Settings → Repairs for old file paths.** Files such as
+`/config/www/lametric/my_data_diy.json` may still expose the last readings
+through `/local/`. After verifying the new feed, manually remove only obsolete
+feed files. The integration leaves existing files untouched.
 
 ## Installation
 
-[![Open your Home Assistant instance and add this repository inside HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=sgoelz&repository=ha-lametric-mydata-diy&category=integration)
+### Install through HACS
 
-### HACS
-
-1. Add this repository as a custom repository in HACS.
-2. Select type `Integration`.
-3. Install `LaMetric My Data DIY`. To try the beta, select `v0.6.0b1`
-   explicitly if available, or use the manual instructions below.
-4. Restart Home Assistant.
+1. Open **HACS** in the Home Assistant sidebar.
+2. Search for **LaMetric My Data DIY** and open the integration.
+3. Select **Download** and choose `v0.6.0b2` if available. If the beta
+   is missing from the list, use the manual instructions below.
+4. Restart Home Assistant and reload your browser.
+5. For a new installation, continue with [First setup](#first-setup).
+   If you already have a sequence, follow the [upgrade instructions](#upgrading-an-existing-installation).
 
 ### Manual installation or beta upgrade
 
-Download [lametric-0.6.0b1.zip](https://github.com/sgoelz/ha-lametric-mydata-diy/releases/download/v0.6.0b1/lametric-0.6.0b1.zip)
+Download the beta ZIP from the [release list](https://github.com/sgoelz/ha-lametric-mydata-diy/releases)
+if available, or use the locally built `lametric-0.6.0b2.zip`,
 and extract it. Copy the complete `lametric_mydata_diy` folder into your
 Home Assistant `custom_components` directory. If upgrading, replace the
 previous integration folder. Check that `manifest.json` and `panel.js`
@@ -43,38 +55,26 @@ Restart Home Assistant and reload the browser.
 
 ## First setup
 
-These steps use the labels in the 0.6.0b1 setup dialog.
+These steps use the labels in the 0.6.0b2 setup dialog.
 
 1. Open **Settings → Devices & services → Add integration** and search for
    **LaMetric My Data DIY**. This creates your first sequence.
 2. Select the values to show. Choose **Add current time** to include a clock.
    Home Assistant suggests formats and icons based on sensor units and device classes.
-3. Choose **Connect LaMetric → My Data DIY** for the usual file-based setup.
-   Review the proposed address. If needed, enter the local Home Assistant
-   address including its port, for example `http://homeassistant.local:8123`.
-   The integration fills in the file path.
-4. Review the access warning before publishing. **Anyone who can reach the
-   file URL can read its values without signing in.** For clients that can
-   authenticate, see [HTTP mode](#http-mode-beta).
-5. Confirm publication. Open the generated URL in a browser on the same
-   network as the clock and check for JSON containing `frames`. If Home
-   Assistant just created the `www` folder, restart it once.
-6. In the LaMetric app, open **My Data DIY**, paste the full address into
-   **Poll URL** and set the poll interval.
+3. Choose **Connect LaMetric**. Check the sequence name and local Home
+   Assistant address, including the port. If detection fails, enter only the
+   local origin, for example `http://homeassistant.local:8123`.
+4. Review the generated URL and choose **Save**.
 
 ### Which address goes into the LaMetric app?
 
-Select the saved sequence and choose **Copy address for LaMetric**.
-Paste the complete URL into **My Data DIY → Poll URL**. A typical address
-looks like `http://homeassistant.local:8123/local/lametric/my_data_diy.json`.
-Use the address generated by your installation, including the path and
-filename. The sequence name is just a label inside Home Assistant.
+Select the saved sequence and choose **Copy Poll URL**. Paste the entire URL
+into **My Data DIY → Poll URL** and set the poll interval. An example is
+`http://homeassistant.local:8123/api/webhook/<generated-id>`. Use your own
+generated URL. The sequence name is just a label inside Home Assistant.
 
 If your browser blocks clipboard access, the editor selects the URL for
 manual copying. You can also view it using the gear beside the copy button.
-If the button says **Copy HTTP URL**, the sequence requires authentication.
-For ordinary polling, open **Sequence settings → Configure delivery**, choose
-**File**, review the access warning and save before copying the new URL.
 
 **Duration** controls how long a reading stays on screen. **Poll interval**
 controls how often the device fetches the sequence. Home Assistant updates
@@ -82,7 +82,7 @@ the feed when a sensor changes and every minute for the clock.
 
 ## Edit a sequence
 
-In **0.6.0b1**, open **LaMetric** in the Home Assistant sidebar and select
+In **0.6.0b2**, open **LaMetric** in the Home Assistant sidebar and select
 a sequence by name. Administrators can also open `/lametric-displays` directly.
 
 | What you want to do | Where to go |
@@ -91,8 +91,8 @@ a sequence by name. Administrators can also open `/lametric-displays` directly.
 | Change a reading | Select its row, then choose the source, duration and format |
 | Move a reading | Drag the row or use the up and down arrows |
 | Hide zero values or add a unit | **Text and visibility** |
-| Copy the Poll URL | **Copy address for LaMetric**, then paste it into **My Data DIY → Poll URL** |
-| View the URL or change delivery settings | Open **Sequence settings** using the gear next to the copy button |
+| Copy the Poll URL | **Copy Poll URL**, then paste it into **My Data DIY → Poll URL** |
+| View the URL or edit the local address | Open **Sequence settings** using the gear next to the copy button |
 | Set up a separate rotation with its own URL | **Create another sequence** → name it → **Start sequence** |
 
 The preview updates as you edit. You can preview a hidden reading and its
@@ -144,8 +144,7 @@ The following steps describe that dialog.
 Configure opens the existing rotation directly. Add or remove readings,
 edit individual rows and choose Save changes. Closing the dialog before
 saving discards the draft. Connection and URL shows the address and lets you
-change the name or access mode. Switching to authenticated delivery does not
-remove an existing file from the unauthenticated /local/ route.
+change the name or local Home Assistant address.
 If another dialog saves first, reopen the feed to work with the latest settings.
 Switching a source keeps the chosen format, icon and suffix. Check that the unit
 still fits the new reading. The text below the example shows the complete value.
@@ -212,37 +211,13 @@ Choose Add current time to include a clock.
 
 Existing time frames continue to work.
 
-## Delivery modes
+## Local delivery and privacy
 
-### File mode
-
-Choose My Data DIY for this mode.
-
-- writes the rendered payload into `www/...`
-- feed is reachable through `/local/...`
-- anyone who can reach the URL can read it without signing in
-- use a unique, unused path for each new file. Existing feed paths continue to work
-
-If Home Assistant first creates `www` during setup, restart Home Assistant once.
-Verify the Poll URL in a browser before entering it in the app. A failed
-publication appears under Repairs. After changing paths, switching to HTTP
-or removing the integration, manually remove any obsolete public files you
-no longer want to share. Browsers and proxies may retain cached responses.
-In a local HA 2026.10.4 test, /local advertised a lifetime of 31 days.
-This does not establish how the display itself handles caching.
-
-### HTTP mode (beta)
-
-This mode serves the payload directly from the integration without writing a file.
-
-- feed is reachable under `/api/lametric_mydata_diy/<slug>`
-- designed for local-network usage inside your Home Assistant instance
-- requires Home Assistant authentication for every request
-- better suited for authenticated clients, automations, or reverse-proxy setups than for anonymous polling
-- a URL slug is suggested and can be changed under Customize address
-- no token-based public sharing is included yet
-
-The rendering logic is the same in both modes, including current-time frames and hide rules.
+Each sequence has a separate random [Home Assistant webhook](https://www.home-assistant.io/triggers/webhook/).
+Home Assistant serves the latest JSON from memory on local GET requests and
+sets `Cache-Control: no-store`. Keep the clock on the same trusted network.
+Anyone with local access and the URL can read the values. Do not expose the
+webhook through a public proxy or include its URL in screenshots or bug reports.
 
 ## Troubleshooting
 
@@ -260,12 +235,9 @@ Missing or invalid power readings show `--` unless hidden.
 
 If the display lags, check the source sensor, then download diagnostics from
 the integration entry. Timestamps cover changes observed since setup, successful
-publication and the last authenticated HTTP request. File downloads and the
-actual device display cannot be observed. Check the poll interval next to the
+publication and the last local webhook request. A request does not confirm
+what the device actually displayed. Check the poll interval next to the
 poll URL in My Data DIY. A [user reported a five-second setting](https://github.com/sgoelz/ha-lametric-mydata-diy/issues/1#issuecomment-4182280419).
-
-Check Home Assistant Repairs for write errors or conflicting paths. Correct
-the destination and force a refresh to retry or recreate a missing file.
 
 ## Local testing
 

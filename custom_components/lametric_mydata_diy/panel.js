@@ -605,10 +605,7 @@ class LaMetricDisplays extends HTMLElement {
   sequenceActions() {
     const { t, button: b, draft: d } = this;
     const settings = t("Einstellungen der Anzeigefolge", "Sequence settings");
-    const file = d.connection.delivery_mode === "file";
-    const copy = file
-      ? t("Adresse für LaMetric kopieren", "Copy address for LaMetric")
-      : t("HTTP-Adresse kopieren", "Copy HTTP URL");
+    const copy = t("Poll URL kopieren", "Copy Poll URL");
     const ready = d.url && same(d.connection, this.original.connection);
     const action = ready
       ? b("copy", copy)
@@ -655,9 +652,7 @@ class LaMetricDisplays extends HTMLElement {
       return;
     }
     if (inDialog) el.textContent = t("Kopiert", "Copied");
-    else this.status(feed.connection.delivery_mode === "file"
-      ? t("Adresse kopiert. In der LaMetric-App unter My Data DIY in das Feld „Poll URL“ einfügen.", "Address copied. Paste it into the Poll URL field in My Data DIY in the LaMetric app.")
-      : t("HTTP-Adresse kopiert. Für den Abruf ist eine Anmeldung erforderlich.", "HTTP URL copied. Authentication is required."));
+    else this.status(t("Adresse kopiert. In der LaMetric-App unter My Data DIY in das Feld „Poll URL“ einfügen.", "Address copied. Paste it into the Poll URL field in My Data DIY in the LaMetric app."));
   }
   draw() {
     const { t, draft: d } = this,
@@ -901,7 +896,7 @@ class LaMetricDisplays extends HTMLElement {
             ? Number(el.value) * (k === "duration" ? 1000 : 1)
             : el.value;
       this.refresh();
-    } else if (k === "delivery_mode") this.target(el.value);
+    }
   }
   leave() {
     return (
@@ -957,28 +952,11 @@ class LaMetricDisplays extends HTMLElement {
   savedAddress() {
     const { t, original: feed } = this;
     if (!feed.url) return "";
-    const file = feed.connection.delivery_mode === "file";
-    const instructions = file
-      ? t(
-          "Öffne in der LaMetric-App <strong>My Data DIY</strong>. Kopiere die vollständige Adresse unten und füge sie in das Feld <strong>Poll URL</strong> ein.",
-          "Open <strong>My Data DIY</strong> in the LaMetric app. Copy the full address below and paste it into the <strong>Poll URL</strong> field.",
-        )
-      : t(
-          "Diese gespeicherte HTTP-Adresse erfordert eine Anmeldung bei Home Assistant. Für die <strong>Poll URL</strong> in My Data DIY wähle unter „Einstellungen der Anzeigefolge“ → „Abruf einrichten“ die Datei und speichere die Änderung.",
-          "This saved HTTP address requires Home Assistant authentication. For the My Data DIY <strong>Poll URL</strong>, choose File under Sequence settings → Configure delivery and save the change.",
-        );
-    const copy = file
-      ? t("Poll URL kopieren", "Copy Poll URL")
-      : t("HTTP-Adresse kopieren", "Copy HTTP URL");
+    const instructions = t(
+      "Füge die vollständige Adresse in der LaMetric-App unter <strong>My Data DIY → Poll URL</strong> ein. Halte sie geheim. Wer sie im lokalen Netz kennt, kann die Werte ohne Anmeldung lesen.",
+      "Paste the complete address into <strong>My Data DIY → Poll URL</strong> in the LaMetric app. Keep it private. Anyone on the local network with this URL can read the values without signing in.");
+    const copy = t("Poll URL kopieren", "Copy Poll URL");
     return `<p>${instructions}</p><code>${esc(feed.url)}</code>${this.button("copy", copy)}`;
-  }
-  target(mode) {
-    this.$("#access-note").textContent = mode === "file"
-      ? this.t("Wer diese Adresse erreicht, kann die Werte ohne Anmeldung lesen.", "Anyone who can reach this URL can read the values without signing in.")
-      : this.t("Für HTTP ist eine Anmeldung bei Home Assistant erforderlich.", "HTTP requires Home Assistant authentication.");
-    for (const k of ["output_path", "http_slug"])
-      this.$("[data-field=" + k + "]").parentNode.hidden =
-        (mode === "file") !== (k === "output_path");
   }
   connection(save = false, fresh = false) {
     const { t, button: b } = this,
@@ -999,12 +977,11 @@ ${
     ? ""
     : `<details ${save ? "open" : ""}><summary>${t("Abruf einrichten", "Configure delivery")}</summary>
 ${this.field("address", t("Lokale Home-Assistant-Adresse", "Local Home Assistant address"), c.address, "required")}
-${this.select("delivery_mode", t("Abrufart", "Delivery"), { file: t("Datei (empfohlen)", "File (recommended)"), http: "HTTP (Beta)" }, c.delivery_mode)}
-${this.field("output_path", t("Dateipfad", "File path"), c.output_path)}${this.field("http_slug", t("Name im Link", "URL slug"), c.http_slug)}</details>
-<p id="access-note"></p><p>${t("Alte Dateien bleiben bei einem Wechsel bestehen.", "Old files remain after switching.")}</p>`
+</details>
+<p>${t("Home Assistant erzeugt die Poll URL automatisch. Verwende nur die lokale Adresse deines Home Assistant.", "Home Assistant generates the Poll URL automatically. Use only your local Home Assistant address.")}</p>`
 }
 ${b(fresh ? "start" : save ? "publish" : "apply", fresh ? t("Folge beginnen", "Start sequence") : save ? t("Speichern und bereitstellen", "Save and publish") : t("In Entwurf übernehmen", "Apply to draft"), "primary")}`);
-    if (!fresh) this.target(c.delivery_mode);
+
   }
   async save() {
     const { t, draft: d } = this;
@@ -1021,28 +998,11 @@ ${b(fresh ? "start" : save ? "publish" : "apply", fresh ? t("Folge beginnen", "S
         args.connection = d.connection;
       const res = await this.api("save", args);
       if (res.error) {
-        if (res.suggestion) {
-          d.connection.output_path = res.suggestion;
-          this.draw();
-          this.root.querySelector("main").inert = true;
-        }
         const errors = {
           choose_source: t("Bitte eine Quelle auswählen.", "Choose a source."),
-          output_path_not_unique: t(
-            "Dateipfad bereits vergeben.",
-            "Path is already in use.",
-          ),
-          http_slug_not_unique: t(
-            "Name im Link bereits vergeben.",
-            "URL slug is already in use.",
-          ),
           stale_edit: t(
             "Anderswo geändert. Dein Entwurf bleibt hier. Lade die Seite für den neuen Stand neu.",
             "Changed elsewhere. Your draft is intact. Reload for the latest version.",
-          ),
-          file_exists: t(
-            "Datei existiert bereits. Anderen Pfad wählen.",
-            "File already exists. Choose another path.",
           ),
           address_invalid: t(
             "Lokale Adresse in den Einstellungen prüfen.",
@@ -1050,16 +1010,7 @@ ${b(fresh ? "start" : save ? "publish" : "apply", fresh ? t("Folge beginnen", "S
           ),
         };
         this.status(
-          res.suggestion
-            ? t(
-                "Dateipfad belegt. Freier Pfad in den Einstellungen verfügbar. ",
-                "Path in use. Available path in Sequence settings. ",
-              ) + res.suggestion
-            : errors[res.error] ||
-                t(
-                  "Speichern fehlgeschlagen. Prüfe Adresse und Pfad.",
-                  "Unable to save. Check the address and path.",
-                ),
+          errors[res.error] || t("Speichern fehlgeschlagen. Prüfe die lokale Adresse.", "Unable to save. Check the local address."),
           true,
         );
         return;

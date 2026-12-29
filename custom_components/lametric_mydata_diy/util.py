@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import math
-import re
-import unicodedata
 from typing import Any
 
 
@@ -110,16 +108,3 @@ def format_power(watts: float) -> str:
     if abs(watts) >= 1000:
         return f"{watts / 1000:.1f}kW"
     return f"{round(watts):.0f}W"
-
-
-def slugify_http_value(raw: Any) -> str:
-    """Convert arbitrary user input into a URL-safe HTTP slug."""
-    normalized = unicodedata.normalize("NFKD", str(raw or ""))
-    ascii_text = normalized.encode("ascii", "ignore").decode("ascii").lower()
-    return re.sub(r"[^a-z0-9]+", "-", ascii_text).strip("-")
-
-
-def default_http_slug(raw: Any, fallback: str = "lametric-feed") -> str:
-    """Return a usable default HTTP slug."""
-    slug = slugify_http_value(raw)
-    return slug or fallback

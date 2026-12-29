@@ -8,11 +8,8 @@ DOMAIN: Final = "lametric_mydata_diy"
 NAME: Final = "LaMetric My Data DIY"
 SERVICE_REFRESH: Final = "refresh"
 
-CONF_DELIVERY_MODE: Final = "delivery_mode"
-CONF_HTTP_SLUG: Final = "http_slug"
 CONF_PRESET: Final = "preset"
 CONF_TITLE: Final = "title"
-CONF_OUTPUT_PATH: Final = "output_path"
 CONF_ENTITY_ID: Final = "entity_id"
 CONF_ICON: Final = "icon"
 CONF_DURATION: Final = "duration"
@@ -77,16 +74,6 @@ PRESET_OPTIONS: Final = [
 
 DEFAULT_TIME_ICON: Final = 7645
 
-DELIVERY_MODE_FILE: Final = "file"
-DELIVERY_MODE_HTTP: Final = "http"
-DELIVERY_MODE_OPTIONS: Final = [
-    DELIVERY_MODE_FILE,
-    DELIVERY_MODE_HTTP,
-]
-DEFAULT_DELIVERY_MODE: Final = DELIVERY_MODE_FILE
-HTTP_VIEW_BASE: Final = "/api/lametric_mydata_diy"
-
-DEFAULT_OUTPUT_PATH: Final = "www/lametric/my_data_diy.json"
 DEFAULT_FRAME_COUNT: Final = 4
 MAX_FRAME_COUNT: Final = 8
 DEFAULT_TITLE: Final = "LaMetric Feed"

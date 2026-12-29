@@ -3,19 +3,13 @@
 from __future__ import annotations
 
 import asyncio
-import errno
-import json
-import logging
-import os
 from collections.abc import Callable
-from pathlib import Path, PurePosixPath
 from typing import Any
-from uuid import uuid4
 
 from aiohttp import web
-from homeassistant.components.http import HomeAssistantView
+from homeassistant.components import webhook
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.const import CONF_WEBHOOK_ID, EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import Event, HomeAssistant, ServiceCall, State
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
@@ -28,25 +22,18 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_CURRENT_TIME,
-    CONF_DELIVERY_MODE,
     CONF_DURATION,
     CONF_ENABLED,
     CONF_ENTITY_ID,
     CONF_FORMAT,
     CONF_FRAME_COUNT,
     CONF_HIDE_WHEN,
-    CONF_HTTP_SLUG,
     CONF_ICON,
-    CONF_OUTPUT_PATH,
     CONF_PREFIX,
     CONF_SUFFIX,
-    DEFAULT_DELIVERY_MODE,
     DEFAULT_FRAME_COUNT,
     DEFAULT_FRAMES,
-    DEFAULT_OUTPUT_PATH,
     DEFAULT_TIME_ICON,
-    DELIVERY_MODE_FILE,
-    DELIVERY_MODE_HTTP,
     DOMAIN,
     FORMAT_CURRENT,
     FORMAT_ENERGY,
@@ -59,14 +46,12 @@ from .const import (
     HIDE_WHEN_NEVER,
     HIDE_WHEN_ZERO,
     HIDE_WHEN_ZERO_OR_EMPTY,
-    HTTP_VIEW_BASE,
     MAX_FRAME_COUNT,
     NUMBER_FORMATS,
     SERVICE_REFRESH,
     frame_key,
 )
 from .util import (
-    default_http_slug,
     format_compact_number,
     format_energy,
     format_power,
@@ -80,10 +65,9 @@ from .util import (
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-_LOGGER = logging.getLogger(__name__)
+
 Unsub = Callable[[], None]
 DATA_WRITERS = "writers"
-DATA_HTTP_VIEW_REGISTERED = "http_view_registered"
 
 
 def _is_empty_state(raw: str | None) -> bool:
@@ -215,49 +199,18 @@ def _domain_data(hass: HomeAssistant) -> dict[str, Any]:
         DOMAIN,
         {
             DATA_WRITERS: {},
-            DATA_HTTP_VIEW_REGISTERED: False,
         },
     )
 
 
 def _commit_lock(hass: HomeAssistant) -> asyncio.Lock:
-    """Serialize entry changes with setup and teardown, including first write."""
+    """Serialize entry changes with setup and teardown."""
     return _domain_data(hass).setdefault("commit_lock", asyncio.Lock())
 
 
 def _writers(hass: HomeAssistant) -> dict[str, LaMetricFeedWriter]:
     """Return all active writers."""
     return _domain_data(hass)[DATA_WRITERS]
-
-
-def _http_slug_from_config(config: dict[str, Any], fallback_entry_id: str) -> str:
-    """Return the configured HTTP slug or a generated fallback."""
-    return default_http_slug(
-        config.get(CONF_HTTP_SLUG) or config.get("title") or fallback_entry_id,
-        fallback_entry_id,
-    )
-
-
-def _unique_http_slug(
-    hass: HomeAssistant,
-    preferred_slug: str,
-    exclude_entry_id: str | None = None,
-) -> str:
-    """Return a unique HTTP slug across config entries."""
-    used_slugs: set[str] = set()
-    for entry in hass.config_entries.async_entries(DOMAIN):
-        if entry.entry_id == exclude_entry_id:
-            continue
-        config = _entry_config(entry)
-        used_slugs.add(_http_slug_from_config(config, entry.entry_id))
-
-    if preferred_slug not in used_slugs:
-        return preferred_slug
-
-    index = 2
-    while f"{preferred_slug}-{index}" in used_slugs:
-        index += 1
-    return f"{preferred_slug}-{index}"
 
 
 def _frame_config(config: dict[str, Any], index: int) -> dict[str, Any]:
@@ -293,78 +246,6 @@ def _frame_config(config: dict[str, Any], index: int) -> dict[str, Any]:
 def _frame_uses_current_time(frame: dict[str, Any]) -> bool:
     """Return whether a frame should render the current time."""
     return bool(frame[CONF_CURRENT_TIME] or frame[CONF_FORMAT] == FORMAT_TIME)
-
-
-def _write_payload(
-    target: Path, payload: dict[str, Any], *, exclusive: bool = False
-) -> None:
-    """Write payload atomically."""
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temp_path = target.with_name(f"{target.name}.{uuid4().hex}.tmp")
-    try:
-        temp_path.write_text(
-            json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8"
-        )
-        if exclusive:
-            # Atomically claim a new name without ever replacing an existing file.
-            try:
-                os.link(temp_path, target)
-            except OSError as err:
-                if err.errno not in (errno.EPERM, errno.EOPNOTSUPP, errno.ENOSYS):
-                    raise
-                # Mounts without hard links still support exclusive creation.
-                with target.open("x", encoding="utf-8") as file:
-                    file.write(temp_path.read_text(encoding="utf-8"))
-        else:
-            temp_path.replace(target)
-    finally:
-        temp_path.unlink(missing_ok=True)
-
-
-def _resolve_output_path(hass: HomeAssistant, raw_path: Any) -> Path:
-    """Resolve an output path and keep writes confined to /config/www."""
-    relative = str(raw_path or DEFAULT_OUTPUT_PATH).strip().lstrip("/")
-    normalized = PurePosixPath(relative)
-    if not normalized.parts or normalized.parts[0] != "www":
-        raise ValueError("output path must stay inside /config/www")
-    if ".." in normalized.parts:
-        raise ValueError("output path must stay inside /config/www")
-    if normalized.suffix != ".json":
-        raise ValueError("output path must end with .json")
-
-    base_path = Path(hass.config.path("www")).resolve()
-    target_path = Path(hass.config.path(normalized.as_posix())).resolve(strict=False)
-    if target_path != base_path and base_path not in target_path.parents:
-        raise ValueError("output path resolved outside /config/www")
-
-    return target_path
-
-
-def _checked_target(hass: HomeAssistant, raw_path: str, others: list[str]) -> Path:
-    """Check resolved paths in the executor, including aliases under www."""
-    target = _resolve_output_path(hass, raw_path)
-    for other in others:
-        try:
-            candidate = _resolve_output_path(hass, other)
-        except ValueError:
-            continue
-        if target == candidate:
-            raise ValueError("output_path_not_unique")
-    return target
-
-
-async def async_checked_target(
-    hass: HomeAssistant, raw_path: str, exclude: str | None = None
-) -> Path:
-    """Snapshot other file feeds before dispatching filesystem operations."""
-    paths = []
-    for entry in hass.config_entries.async_entries(DOMAIN):
-        if entry.entry_id == exclude:
-            continue
-        config = _entry_config(entry)
-        if config.get(CONF_DELIVERY_MODE, DEFAULT_DELIVERY_MODE) == DELIVERY_MODE_FILE:
-            paths.append(config.get(CONF_OUTPUT_PATH, DEFAULT_OUTPUT_PATH))
-    return await hass.async_add_executor_job(_checked_target, hass, raw_path, paths)
 
 
 def render_frame(hass: HomeAssistant, frame: dict[str, Any]) -> dict[str, Any] | None:
@@ -417,7 +298,7 @@ class LaMetricFeedWriter:
         self.last_source_change: str | None = None
         self.last_publication: str | None = None
         self.last_http_request: str | None = None
-        self.last_error: str | None = None
+
         self.visible_frames = 0
         self._lock = asyncio.Lock()
         self._stopped = False
@@ -425,7 +306,7 @@ class LaMetricFeedWriter:
 
     @property
     def publication_lock(self) -> asyncio.Lock:
-        """Drain in-flight writes before an options commit changes delivery."""
+        """Keep the snapshot consistent during an options commit."""
         return self._lock
 
     @property
@@ -433,20 +314,14 @@ class LaMetricFeedWriter:
         """Return merged config."""
         return _entry_config(self.entry)
 
-    @property
-    def delivery_mode(self) -> str:
-        """Return the configured payload delivery mode."""
-        return str(self.config.get(CONF_DELIVERY_MODE, DEFAULT_DELIVERY_MODE))
-
-    @property
-    def http_path(self) -> str:
-        """Return the direct HTTP endpoint path for this feed."""
-        return f"{HTTP_VIEW_BASE}/{self.http_slug}"
-
-    @property
-    def http_slug(self) -> str:
-        """Return the configured HTTP slug for this feed."""
-        return _http_slug_from_config(self.config, self.entry.entry_id)
+    async def async_handle(
+        self, hass: HomeAssistant, webhook_id: str, request: web.Request
+    ) -> web.Response:
+        """Return the snapshot only through the local webhook."""
+        self.last_http_request = dt_util.utcnow().isoformat()
+        return web.json_response(
+            await self.async_get_payload(), headers={"Cache-Control": "no-store"}
+        )
 
     @property
     def frame_count(self) -> int:
@@ -505,7 +380,7 @@ class LaMetricFeedWriter:
             EVENT_HOMEASSISTANT_STARTED,
             self._handle_started,
         )
-        await self.async_write_payload()
+        await self.async_refresh()
 
     async def async_stop(self) -> None:
         """Stop listeners."""
@@ -518,53 +393,15 @@ class LaMetricFeedWriter:
             self._started_unsub = None
         while self._unsubs:
             self._unsubs.pop()()
-        async with self._lock:
-            if self.last_error:
-                ir.async_delete_issue(self.hass, DOMAIN, self.entry.entry_id)
 
-    async def async_write_payload(self, *, force: bool = False) -> None:
-        """Serialize publication and cache only successfully delivered frames."""
+    async def async_refresh(self, *, force: bool = False) -> None:
+        """Update the in-memory snapshot when the rendered frames change."""
         async with self._lock:
             if self._stopped:
                 return
             payload = render_payload(self.hass, self.config)
             if not force and payload == self._last_payload:
                 return
-            if self.delivery_mode == DELIVERY_MODE_FILE:
-                try:
-                    path = await async_checked_target(
-                        self.hass,
-                        self.config.get(CONF_OUTPUT_PATH, DEFAULT_OUTPUT_PATH),
-                        self.entry.entry_id,
-                    )
-                    await self.hass.async_add_executor_job(
-                        _write_payload, path, payload
-                    )
-                except (OSError, ValueError, RuntimeError) as err:
-                    self._last_payload = None
-                    error = (
-                        "target_conflict"
-                        if str(err) == "output_path_not_unique"
-                        else "write_failed"
-                    )
-                    if self.last_error != error:
-                        self.last_error = error
-                        _LOGGER.error(
-                            "Cannot publish feed %s: %s", self.entry.entry_id, err
-                        )
-                        ir.async_create_issue(
-                            self.hass,
-                            DOMAIN,
-                            self.entry.entry_id,
-                            is_fixable=False,
-                            severity=ir.IssueSeverity.ERROR,
-                            translation_key=error,
-                            translation_placeholders={"feed": self.entry.title},
-                        )
-                    return
-            if self.last_error:
-                ir.async_delete_issue(self.hass, DOMAIN, self.entry.entry_id)
-                self.last_error = None
             self.last_publication = dt_util.utcnow().isoformat()
             self.visible_frames = len(payload["frames"])
             self._last_payload = payload
@@ -572,7 +409,7 @@ class LaMetricFeedWriter:
     async def async_get_payload(self) -> dict[str, Any]:
         """Return the latest payload, rendering it on demand if needed."""
         if self._last_payload is None:
-            await self.async_write_payload()
+            await self.async_refresh()
         if self._last_payload is None:
             raise RuntimeError("payload not available")
         return self._last_payload
@@ -580,12 +417,12 @@ class LaMetricFeedWriter:
     async def _handle_state_change(self, event: Event) -> None:
         """Update feed when a tracked entity changes."""
         self.last_source_change = event.time_fired.isoformat()
-        await self.async_write_payload()
+        await self.async_refresh()
 
     async def _handle_time_tick(self, now: Any) -> None:
         """Refresh time-based frames once per minute."""
         del now
-        await self.async_write_payload()
+        await self.async_refresh()
 
     async def _handle_started(self, event: Event) -> None:
         """Delay first write slightly after startup."""
@@ -594,62 +431,14 @@ class LaMetricFeedWriter:
 
         async def _delayed_write(_now: Any) -> None:
             self._delayed_unsub = None
-            await self.async_write_payload()
+            await self.async_refresh()
 
         self._delayed_unsub = async_call_later(self.hass, 15, _delayed_write)
 
 
-def _find_http_writer(hass: HomeAssistant, slug: str) -> LaMetricFeedWriter | None:
-    """Return the HTTP-mode writer for a slug or legacy entry ID path."""
-    for writer in _writers(hass).values():
-        if writer.delivery_mode != DELIVERY_MODE_HTTP:
-            continue
-        if slug in {writer.http_slug, writer.entry.entry_id}:
-            return writer
-    return None
-
-
-class LaMetricMyDataDIYFeedView(HomeAssistantView):
-    """Serve a LaMetric feed directly over HTTP."""
-
-    url = f"{HTTP_VIEW_BASE}/{{slug}}"
-    name = f"api:{DOMAIN}:feed"
-    requires_auth = True
-
-    def __init__(self, hass: HomeAssistant) -> None:
-        """Initialize the HTTP view."""
-        self.hass = hass
-
-    async def get(self, request: web.Request, slug: str | None = None) -> web.Response:
-        """Return the current payload for one HTTP-mode feed."""
-        del request
-        slug = slug or ""
-        writer = _find_http_writer(self.hass, slug)
-        if writer is None:
-            raise web.HTTPNotFound()
-
-        try:
-            payload = await writer.async_get_payload()
-        except RuntimeError as err:
-            raise web.HTTPServiceUnavailable(text=str(err)) from err
-
-        response = web.json_response(payload, headers={"Cache-Control": "no-store"})
-        writer.last_http_request = dt_util.utcnow().isoformat()
-        return response
-
-
-def _ensure_http_view_registered(hass: HomeAssistant) -> None:
-    """Register the direct feed HTTP view once per runtime."""
-    data = _domain_data(hass)
-    if data[DATA_HTTP_VIEW_REGISTERED]:
-        return
-    hass.http.register_view(LaMetricMyDataDIYFeedView(hass))
-    data[DATA_HTTP_VIEW_REGISTERED] = True
-
-
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Expose the editor when HA has a frontend."""
-    _ensure_http_view_registered(hass)
+
     if "frontend" in hass.config.components:
         from .panel import async_register
 
@@ -665,6 +454,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await async_show_panel(hass)
     async with _commit_lock(hass):
         writer = LaMetricFeedWriter(hass, entry)
+        webhook_id = entry.data[CONF_WEBHOOK_ID]
+        webhook.async_register(
+            hass,
+            DOMAIN,
+            entry.title,
+            webhook_id,
+            writer.async_handle,
+            allowed_methods=["GET"],
+            local_only=True,
+        )
+        entry.async_on_unload(lambda: webhook.async_unregister(hass, webhook_id))
         try:
             await writer.async_start()
         except (Exception, asyncio.CancelledError):
@@ -681,10 +481,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if entry_id:
                 writer = writers.get(entry_id)
                 if writer is not None:
-                    await writer.async_write_payload(force=True)
+                    await writer.async_refresh(force=True)
                 return
             for item in list(writers.values()):
-                await item.async_write_payload(force=True)
+                await item.async_refresh(force=True)
 
         hass.services.async_register(DOMAIN, SERVICE_REFRESH, _handle_refresh)
 
@@ -705,7 +505,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Remove only the sidebar link when the last sequence is deleted."""
+    """Clear the migration notice and remove the last sidebar link."""
+    ir.async_delete_issue(hass, DOMAIN, f"legacy_feed_{entry.entry_id}")
     if DOMAIN + "/gallery" in hass.data and not any(
         e.entry_id != entry.entry_id for e in hass.config_entries.async_entries(DOMAIN)
     ):
@@ -726,38 +527,33 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     data = dict(entry.data)
     options = dict(entry.options)
-    updated = False
-
-    if CONF_DELIVERY_MODE not in data:
-        data[CONF_DELIVERY_MODE] = DEFAULT_DELIVERY_MODE
-        updated = True
-
-    if CONF_FRAME_COUNT not in data:
-        data[CONF_FRAME_COUNT] = DEFAULT_FRAME_COUNT
-        updated = True
-
+    legacy_http = options.get("delivery_mode", data.get("delivery_mode")) == "http"
+    for settings in (data, options):
+        settings.pop("delivery_mode", None)
+        settings.pop("http_slug", None)
+        settings.pop("display_origin", None)
+    old_paths = {settings.pop("output_path", None) for settings in (data, options)}
+    options.pop(CONF_WEBHOOK_ID, None)
+    if not data.get(CONF_WEBHOOK_ID):
+        data[CONF_WEBHOOK_ID] = webhook.async_generate_id()
+        paths = sorted(path for path in old_paths if path)
+        if not paths and not legacy_http:
+            paths = ["www/lametric/my_data_diy.json"]
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            f"legacy_feed_{entry.entry_id}",
+            is_fixable=False,
+            is_persistent=True,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="legacy_http" if legacy_http else "legacy_feed",
+            translation_placeholders={"name": entry.title, "paths": ", ".join(paths)},
+        )
+    data.setdefault(CONF_FRAME_COUNT, DEFAULT_FRAME_COUNT)
     for idx, defaults in enumerate(DEFAULT_FRAMES, start=1):
         for key, default in defaults.items():
-            flat_key = frame_key(idx, key)
-            if flat_key not in data:
-                data[flat_key] = default
-                updated = True
-
-    if CONF_HTTP_SLUG not in data and CONF_HTTP_SLUG not in options:
-        data[CONF_HTTP_SLUG] = _unique_http_slug(
-            hass,
-            _http_slug_from_config(_entry_config(entry), entry.entry_id),
-            exclude_entry_id=entry.entry_id,
-        )
-        updated = True
-
-    if updated or entry.minor_version < 4:
-        hass.config_entries.async_update_entry(
-            entry,
-            data=data,
-            options=options,
-            version=1,
-            minor_version=4,
-        )
-
+            data.setdefault(frame_key(idx, key), default)
+    hass.config_entries.async_update_entry(
+        entry, data=data, options=options, version=1, minor_version=5
+    )
     return True

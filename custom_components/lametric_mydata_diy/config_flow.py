@@ -8,13 +8,14 @@ from contextlib import AsyncExitStack
 from copy import deepcopy
 from dataclasses import dataclass
 from ipaddress import ip_address
-from pathlib import Path, PurePosixPath
 from typing import Any
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.components import webhook
 from homeassistant.components.http import current_request
+from homeassistant.const import CONF_WEBHOOK_ID
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.selector import (
@@ -36,69 +37,42 @@ from . import (
     _entry_config,
     _frame_config,
     _frame_uses_current_time,
-    _http_slug_from_config,
     _is_empty_state,
     _is_zero_state,
-    _write_payload,
     _writers,
-    async_checked_target,
     render_frame,
 )
 from .const import (
-    CONF_DELIVERY_MODE,
     CONF_DURATION,
     CONF_ENABLED,
     CONF_ENTITY_ID,
     CONF_FORMAT,
     CONF_FRAME_COUNT,
     CONF_HIDE_WHEN,
-    CONF_HTTP_SLUG,
     CONF_ICON,
-    CONF_OUTPUT_PATH,
     CONF_PREFIX,
     CONF_SUFFIX,
     CONF_TITLE,
-    DEFAULT_DELIVERY_MODE,
     DEFAULT_FRAME_COUNT,
     DEFAULT_FRAMES,
-    DEFAULT_OUTPUT_PATH,
     DEFAULT_TIME_ICON,
     DEFAULT_TITLE,
-    DELIVERY_MODE_FILE,
-    DELIVERY_MODE_HTTP,
     DOMAIN,
     FORMAT_OPTIONS,
     FORMAT_RAW,
     FORMAT_TIME,
     FRAME_PRESET_VALUES,
     HIDE_WHEN_OPTIONS,
-    HTTP_VIEW_BASE,
     MAX_FRAME_COUNT,
     frame_key,
 )
 from .icons import GALLERY, async_thumbnail, display_preview
-from .util import default_http_slug, slugify_http_value
 
 
 def _normalize_title(raw: Any, fallback: str = DEFAULT_TITLE) -> str:
     """Normalize a feed title."""
     title = str(raw or "").strip()
     return title or fallback
-
-
-def _normalize_output_path(raw: Any) -> str:
-    """Normalize and validate the output path inside /config."""
-    value = str(raw or "").strip().lstrip("/")
-    if not value:
-        raise vol.Invalid("output_path_required")
-    normalized = PurePosixPath(value)
-    if not normalized.parts or normalized.parts[0] != "www":
-        raise vol.Invalid("output_path_must_be_inside_www")
-    if ".." in normalized.parts:
-        raise vol.Invalid("output_path_must_be_inside_www")
-    if normalized.suffix != ".json":
-        raise vol.Invalid("output_path_must_end_with_json")
-    return normalized.as_posix()
 
 
 def _coerce_frame_count(raw: Any) -> int:
@@ -113,35 +87,16 @@ def _coerce_frame_count(raw: Any) -> int:
 def _defaults_from_mapping(mapping: Mapping[str, Any] | None) -> dict[str, Any]:
     """Return defaults merged with hardcoded fallbacks."""
     defaults: dict[str, Any] = {
-        CONF_DELIVERY_MODE: DEFAULT_DELIVERY_MODE,
-        "display_origin": "",
         CONF_TITLE: DEFAULT_TITLE,
-        CONF_OUTPUT_PATH: DEFAULT_OUTPUT_PATH,
         CONF_FRAME_COUNT: DEFAULT_FRAME_COUNT,
     }
     if mapping:
         defaults.update(mapping)
-    defaults.setdefault(
-        CONF_HTTP_SLUG,
-        default_http_slug(defaults.get(CONF_TITLE), "lametric-feed"),
-    )
-
     for idx, frame in enumerate(DEFAULT_FRAMES, start=1):
         for key, value in frame.items():
             defaults.setdefault(frame_key(idx, key), value)
 
     return defaults
-
-
-def _normalize_http_slug(raw: Any) -> str:
-    """Normalize and validate an HTTP endpoint slug."""
-    value = str(raw or "").strip()
-    if not value:
-        raise vol.Invalid("http_slug_required")
-    slug = slugify_http_value(value)
-    if not slug:
-        raise vol.Invalid("http_slug_invalid")
-    return slug
 
 
 def _suggest(state):
@@ -242,22 +197,6 @@ def _inline(value: str) -> str:
     return f"{fence} {' '.join(value.splitlines())} {fence}"
 
 
-def _free_path(target: Path, occupied: set[Path]) -> str:
-    for number in range(2, 102):
-        candidate = target.with_name(f"{target.stem}_{number}.json")
-        if (
-            candidate not in occupied
-            and not candidate.exists()
-            and not candidate.is_symlink()
-        ):
-            return candidate.name
-    return target.name
-
-
-def _reserve_file(target: Path) -> None:
-    _write_payload(target, {"frames": []}, exclusive=True)
-
-
 @dataclass
 class PanelDraft:
     """Validated internal input, never accepted from native form submissions."""
@@ -265,7 +204,6 @@ class PanelDraft:
     rows: list[dict]
     revision: str
     connection: dict | None
-    path_suggestion: str | None = None
 
 
 class _FeedSteps:
@@ -285,9 +223,7 @@ class _FeedSteps:
         if self._editing:
             self._revision = self._snapshot()
             data[CONF_TITLE] = self._editing.title
-            data[CONF_HTTP_SLUG] = _http_slug_from_config(
-                _entry_config(self._editing), self._editing.entry_id
-            )
+        self._webhook_id = data.pop(CONF_WEBHOOK_ID, None)
         self._pending = data
         self._original = dict(data)
         self._count = (
@@ -295,19 +231,11 @@ class _FeedSteps:
         )
         self._rows = [_frame_config(data, i) for i in range(1, self._count + 1)]
         if not self._editing:
-            others = [
-                _entry_config(e) for e in self.hass.config_entries.async_entries(DOMAIN)
-            ]
+            titles = {e.title for e in self.hass.config_entries.async_entries(DOMAIN)}
             number = 1
-            while any(
-                d.get(CONF_OUTPUT_PATH, DEFAULT_OUTPUT_PATH) == data[CONF_OUTPUT_PATH]
-                or d.get(CONF_HTTP_SLUG) == data[CONF_HTTP_SLUG]
-                for d in others
-            ):
+            while data[CONF_TITLE] in titles:
                 number += 1
                 data[CONF_TITLE] = f"{DEFAULT_TITLE} {number}"
-                data[CONF_OUTPUT_PATH] = f"www/lametric/my_data_diy_{number}.json"
-                data[CONF_HTTP_SLUG] = default_http_slug(data[CONF_TITLE])
         try:
             self._address = _origin(
                 get_url(self.hass, allow_external=False, allow_cloud=False)
@@ -327,15 +255,7 @@ class _FeedSteps:
             "url": self._url() if self._address else "",
             "connection": {
                 "address": self._address,
-                **{
-                    k: self._pending[k]
-                    for k in (
-                        CONF_TITLE,
-                        CONF_DELIVERY_MODE,
-                        CONF_HTTP_SLUG,
-                        CONF_OUTPUT_PATH,
-                    )
-                },
+                CONF_TITLE: self._pending[CONF_TITLE],
             },
         }
 
@@ -343,19 +263,10 @@ class _FeedSteps:
         if self._editing and draft.revision != self._editing.modified_at.isoformat():
             return self.async_abort(reason="stale_edit")
         self._rows = draft.rows
-        self._panel_draft = draft
         menu = await self.async_step_rotation()
         if not draft.connection:
             return menu if self._editing else self.async_abort(reason="address_invalid")
-        settings = draft.connection
-        return await self._destination(
-            settings[CONF_DELIVERY_MODE],
-            {
-                CONF_TITLE: settings[CONF_TITLE],
-                "address": settings["address"],
-                "advanced": settings,
-            },
-        )
+        return await self.async_step_connection(draft.connection)
 
     def _draft(self):
         data = dict(self._pending)
@@ -378,34 +289,6 @@ class _FeedSteps:
             deepcopy(dict(entry.options)),
             entry.modified_at,
         )
-
-    def _new_file(self, data):
-        return data[CONF_DELIVERY_MODE] == DELIVERY_MODE_FILE and (
-            not self._editing
-            or self._original[CONF_DELIVERY_MODE] != DELIVERY_MODE_FILE
-            or self._original[CONF_OUTPUT_PATH] != data[CONF_OUTPUT_PATH]
-        )
-
-    async def _check_target(self, data: dict[str, Any]) -> Path | None:
-        exclude = self._editing.entry_id if self._editing else None
-        if data[CONF_DELIVERY_MODE] == DELIVERY_MODE_HTTP:
-            for entry in self.hass.config_entries.async_entries(DOMAIN):
-                if entry.entry_id == exclude:
-                    continue
-                other = _entry_config(entry)
-                if other.get(CONF_DELIVERY_MODE) == DELIVERY_MODE_HTTP and data[
-                    CONF_HTTP_SLUG
-                ] in {_http_slug_from_config(other, entry.entry_id), entry.entry_id}:
-                    raise vol.Invalid("http_slug_not_unique")
-            return
-        try:
-            return await async_checked_target(
-                self.hass, data[CONF_OUTPUT_PATH], exclude
-            )
-        except (ValueError, RuntimeError, OSError) as err:
-            if str(err) == "output_path_not_unique":
-                raise vol.Invalid("output_path_not_unique") from err
-            raise vol.Invalid("output_path_invalid") from err
 
     async def async_step_add(self, user_input=None):
         """Pick only the content. The feed address is generated independently."""
@@ -503,7 +386,6 @@ class _FeedSteps:
         self._words = {
             key: word(key)
             for key in (
-                "old_file",
                 "changed_source",
                 "hidden",
                 "missing",
@@ -564,7 +446,7 @@ class _FeedSteps:
             if not self._editing or self._draft() != self._original
             else ""
         )
-        labels["access"] = word(self._pending[CONF_DELIVERY_MODE])
+        labels["access"] = word("webhook")
         labels["count"] = str(visible)
         labels["total"] = str(len(self._rows))
         return self.async_show_menu(
@@ -796,140 +678,50 @@ class _FeedSteps:
         )
 
     def _url(self):
-        if self._pending[CONF_DELIVERY_MODE] == DELIVERY_MODE_HTTP:
-            return f"{self._address}{HTTP_VIEW_BASE}/{self._pending[CONF_HTTP_SLUG]}"
-        return (
-            self._address
-            + "/local/"
-            + quote(self._pending[CONF_OUTPUT_PATH].removeprefix("www/"))
-        )
+        if not self._webhook_id or not self._address:
+            return ""
+        return self._address + webhook.async_generate_path(self._webhook_id)
 
     async def async_step_connection(self, user_input=None):
-        if self._editing and not self._address:
-            return self.async_show_menu(
-                step_id="missing_address", menu_options=["file", "http", "rotation"]
-            )
-        return self.async_show_menu(
-            step_id="current" if self._editing else "connection",
-            menu_options=["file", "http", "rotation"],
-            description_placeholders={"url": self._url()},
-        )
-
-    async def async_step_file(self, user_input=None):
-        return await self._destination(DELIVERY_MODE_FILE, user_input)
-
-    async def async_step_http(self, user_input=None):
-        return await self._destination(DELIVERY_MODE_HTTP, user_input)
-
-    async def _destination(self, mode, user_input, errors=None):
-        data = self._pending
-        file = mode == DELIVERY_MODE_FILE
-        target = CONF_OUTPUT_PATH if file else CONF_HTTP_SLUG
-        errors = errors or {}
+        errors = {}
         if user_input is not None:
-            advanced = user_input.get("advanced", {})
-            address = _origin(
-                user_input.get("address", advanced.get("address", self._address))
-            )
-            try:
-                if not address:
-                    raise vol.Invalid("address_invalid")
-                raw = advanced.get(target, data[target])
-                path = (
-                    _normalize_output_path(raw) if file else _normalize_http_slug(raw)
-                )
-                candidate = {
-                    **data,
-                    CONF_DELIVERY_MODE: mode,
-                    CONF_TITLE: _normalize_title(user_input[CONF_TITLE]),
-                    target: path,
-                    "display_origin": address
-                    if address != self._detected_address
-                    else "",
-                }
-                await self._check_target(candidate)
-            except vol.Invalid as err:
-                errors["base"] = str(err)
-            else:
-                self._pending = candidate
+            address = _origin(user_input.get("address", self._address))
+            if address:
                 self._address = address
-                return await self.async_step_confirm()
-        supplied = user_input or {}
-        advanced = supplied.get("advanced", {})
-        schema = {
-            vol.Required(
-                CONF_TITLE, default=supplied.get(CONF_TITLE, data[CONF_TITLE])
-            ): TextSelector()
-        }
-        suggestion = advanced.get(target, data[target])
-        if file and errors.get("base") in ("file_exists", "output_path_not_unique"):
-            full = Path(self.hass.config.path(_normalize_output_path(suggestion)))
-            occupied = {
-                Path(
-                    self.hass.config.path(
-                        _entry_config(entry).get(CONF_OUTPUT_PATH, DEFAULT_OUTPUT_PATH)
-                    )
+                self._pending["display_origin"] = (
+                    address if address != self._detected_address else ""
                 )
-                for entry in self.hass.config_entries.async_entries(DOMAIN)
-            }
-            free = await self.hass.async_add_executor_job(_free_path, full, occupied)
-            suggestion = PurePosixPath(suggestion).with_name(free).as_posix()
-            if hasattr(self, "_panel_draft"):
-                self._panel_draft.path_suggestion = suggestion
-        address = supplied.get("address", advanced.get("address", self._address))
-        advanced = {vol.Required(target, default=suggestion): TextSelector()}
-        if not self._address:
-            schema[
-                vol.Required("address", description={"suggested_value": address})
-            ] = TextSelector()
-        else:
-            advanced[vol.Required("address", default=address)] = TextSelector()
-        schema[vol.Optional("advanced")] = section(
-            vol.Schema(advanced), {"collapsed": bool(self._address and not errors)}
-        )
+                self._pending[CONF_TITLE] = _normalize_title(user_input[CONF_TITLE])
+                if not self._editing and not self._webhook_id:
+                    self._webhook_id = webhook.async_generate_id()
+                return await self.async_step_confirm()
+            errors["base"] = "address_invalid"
         return self.async_show_form(
-            step_id=mode, data_schema=vol.Schema(schema), last_step=False, errors=errors
+            step_id="connection",
+            last_step=False,
+            errors=errors,
+            description_placeholders={"url": self._url()},
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_TITLE, default=self._pending[CONF_TITLE]
+                    ): TextSelector(),
+                    vol.Required("address", default=self._address): TextSelector(),
+                }
+            ),
         )
 
     async def async_step_confirm(self, user_input=None):
-        mode = self._pending[CONF_DELIVERY_MODE]
-        warning = ""
-        if (
-            self._editing
-            and self._original[CONF_DELIVERY_MODE] == DELIVERY_MODE_FILE
-            and (
-                mode != DELIVERY_MODE_FILE
-                or self._pending[CONF_OUTPUT_PATH] != self._original[CONF_OUTPUT_PATH]
-            )
-        ):
-            warning = (
-                self._words["old_file"]
-                + " "
-                + _inline(self._original[CONF_OUTPUT_PATH])
-            )
         return self.async_show_menu(
-            step_id="confirm_" + mode,
+            step_id="confirm",
             menu_options=["save", "connection", "rotation"],
-            description_placeholders={"url": self._url(), "warning": warning},
+            description_placeholders={"url": self._url()},
         )
 
     async_step_empty = async_step_rotation
-    async_step_current = async_step_connection
-    async_step_missing_address = async_step_connection
-    async_step_confirm_file = async_step_confirm
-    async_step_confirm_http = async_step_confirm
 
     async def async_step_save(self, user_input=None):
         data = self._draft()
-        if (
-            self._editing
-            and any(
-                data[k] != self._original[k]
-                for k in (CONF_DELIVERY_MODE, CONF_OUTPUT_PATH, CONF_HTTP_SLUG)
-            )
-            and self.cur_step["step_id"] in ("rotation", "empty")
-        ):
-            return await self.async_step_confirm()
         async with _commit_lock(self.hass), AsyncExitStack() as stack:
             if self._editing:
                 writer = _writers(self.hass).get(self._editing.entry_id)
@@ -940,25 +732,6 @@ class _FeedSteps:
             return await self._commit(data)
 
     async def _commit(self, data):
-        try:
-            target = await self._check_target(data)
-            if self._editing and self._snapshot() != self._revision:
-                return self.async_abort(reason="stale_edit")
-            if target is not None and self._new_file(data):
-                # Empty reservation contains no readings. HA setup publishes the feed.
-                await self.hass.async_add_executor_job(_reserve_file, target)
-        except FileExistsError:
-            return await self._destination(
-                DELIVERY_MODE_FILE, None, {"base": "file_exists"}
-            )
-        except OSError:
-            return await self._destination(
-                DELIVERY_MODE_FILE, None, {"base": "write_failed"}
-            )
-        except vol.Invalid as err:
-            return await self._destination(
-                data[CONF_DELIVERY_MODE], None, {"base": str(err)}
-            )
         if self._editing:
             if self._snapshot() != self._revision:
                 return self.async_abort(reason="stale_edit")
@@ -969,17 +742,17 @@ class _FeedSteps:
             return self.async_create_entry(data=data)
         return self.async_create_entry(
             title=data[CONF_TITLE],
-            data=data,
-            description=data[CONF_DELIVERY_MODE],
+            data={**data, CONF_WEBHOOK_ID: self._webhook_id},
+            description="poll",
             description_placeholders={"url": self._url()},
         )
 
 
 class LaMetricMyDataDIYConfigFlow(_FeedSteps, config_entries.ConfigFlow, domain=DOMAIN):
-    """Create a rotation before choosing its delivery settings."""
+    """Create a rotation and confirm its local address."""
 
     VERSION = 1
-    MINOR_VERSION = 4
+    MINOR_VERSION = 5
 
     @staticmethod
     def async_get_options_flow(config_entry):

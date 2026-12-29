@@ -15,11 +15,10 @@ async def async_get_config_entry_diagnostics(
         return {"loaded": False}
     return {
         "loaded": True,
-        "mode": writer.delivery_mode,
+        "mode": "webhook",
         "configured_frames": writer.frame_count,
         "published_frames": writer.visible_frames,
         "last_source_change": writer.last_source_change,
         "last_publication": writer.last_publication,
         "last_http_request": writer.last_http_request,
-        "error": writer.last_error,
     }

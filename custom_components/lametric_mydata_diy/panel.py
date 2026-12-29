@@ -43,9 +43,6 @@ ROWS = vol.All(
 SETTINGS = {
     vol.Required("title"): TEXT,
     vol.Required("address"): TEXT,
-    vol.Required("delivery_mode"): vol.In(["file", "http"]),
-    vol.Required("output_path"): TEXT,
-    vol.Required("http_slug"): TEXT,
 }
 
 
@@ -114,8 +111,7 @@ async def async_save(hass, msg):
         )
     try:
         if (
-            result.get("step_id")
-            in ("confirm_file", "confirm_http", "rotation", "empty")
+            result.get("step_id") in ("confirm", "rotation", "empty")
             and "save" in result["menu_options"]
         ):
             result = await manager.async_configure(
@@ -124,11 +120,6 @@ async def async_save(hass, msg):
         if result["type"] == "create_entry":
             return {"entry_id": entry_id or result["result"].entry_id}
         return {
-            **(
-                {"suggestion": data["_panel"].path_suggestion}
-                if data["_panel"].path_suggestion
-                else {}
-            ),
             "error": result.get("reason")
             or (result.get("errors") or {}).get("base", "save_failed"),
         }
@@ -209,7 +200,7 @@ async def async_show_panel(hass):
         webcomponent_name="lametric-displays",
         sidebar_title="LaMetric",
         sidebar_icon="mdi:clock-digital",
-        module_url=ASSET + "?v=0.6.0b1.2",
+        module_url=ASSET + "?v=0.6.0b2",
         require_admin=True,
         config_panel_domain=DOMAIN,
     )

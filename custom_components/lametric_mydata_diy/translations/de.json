@@ -1,21 +1,11 @@
 {
   "config": {
     "error": {
-      "output_path_required": "Bitte gib einen Ausgabepfad ein.",
-      "output_path_must_be_inside_www": "Der Ausgabepfad muss innerhalb des Home-Assistant-www-Ordners liegen.",
-      "output_path_must_end_with_json": "Der Ausgabepfad muss mit .json enden.",
-      "http_slug_required": "Bitte gib einen HTTP-Pfad-Slug ein.",
-      "http_slug_invalid": "Der HTTP-Pfad-Slug muss Buchstaben oder Zahlen enthalten.",
-      "http_slug_not_unique": "Dieser HTTP-Pfad-Slug wird bereits von einem anderen Feed verwendet.",
       "frame_count_invalid": "Die Anzahl aktiver Frames ist ungültig.",
-      "output_path_not_unique": "Dieser Dateipfad ist bereits belegt.",
-      "output_path_invalid": "Bitte prüfe den Dateipfad unter www.",
       "choose_source": "Wähle mindestens einen Wert oder die Uhrzeit.",
       "too_many": "Nicht genug freie Plätze. Wähle weniger Werte.",
       "address_invalid": "Bitte gib eine erreichbare HA-Adresse mit http:// oder https:// ohne Pfad an.",
-      "invalid_icon": "Gib eine ganze Zahl zwischen 0 und 999999 ein.",
-      "file_exists": "Die Datei existiert bereits. Wähle einen freien Pfad. Bestehende Dateien werden nicht überschrieben.",
-      "write_failed": "Die Datei konnte nicht angelegt werden. Prüfe Pfad, Speicherplatz und Schreibrechte."
+      "invalid_icon": "Gib eine ganze Zahl zwischen 0 und 999999 ein."
     },
     "step": {
       "add": {
@@ -123,74 +113,14 @@
         }
       },
       "connection": {
-        "title": "Verbindung",
-        "description": "Deine LaMetric ruft die Werte über eine Adresse ab. Wer soll sie lesen können?",
-        "menu_options": {
-          "file": "My Data DIY",
-          "http": "Client mit HA-Anmeldung",
-          "rotation": "Zurück zur Anzeige"
-        },
-        "menu_option_descriptions": {
-          "file": "Für die LaMetric-App. Abruf ohne Anmeldung.",
-          "http": "Nur für Clients, die sich bei Home Assistant anmelden können."
-        }
-      },
-      "file": {
         "title": "My Data DIY",
-        "description": "Jeder, der die Adresse erreichen kann, kann deine Werte ohne Anmeldung lesen. Das kann auch außerhalb deines Heimnetzes gelten. Browser können frühere Werte zwischenspeichern.",
+        "description": "Home Assistant erzeugt die Poll URL automatisch. Prüfe die lokale Adresse.\n\n{url}",
         "data": {
           "title": "Name",
           "address": "Lokale Home-Assistant-Adresse"
         },
-        "sections": {
-          "advanced": {
-            "name": "Adresse anpassen",
-            "data": {
-              "address": "Lokale Home-Assistant-Adresse",
-              "output_path": "Dateipfad unter www"
-            }
-          }
-        },
         "data_description": {
           "address": "Mit Protokoll und ggf. Port, ohne Pfad."
-        }
-      },
-      "confirm_file": {
-        "title": "Adresse prüfen",
-        "description": "`{url}`\n\nJeder, der die Adresse erreichen kann, kann deine Werte ohne Anmeldung lesen. Das kann auch außerhalb deines Heimnetzes gelten.\n\nÖffne in der LaMetric-App **My Data DIY**, füge die Adresse bei **Poll URL** ein und wähle das Abrufintervall.\n\n{warning}\n\nFalls Home Assistant den Ordner www erst beim Speichern anlegt, starte Home Assistant danach einmal neu. Prüfe vor dem Verbinden, ob die Adresse JSON liefert.",
-        "menu_options": {
-          "save": "Ohne Anmeldung bereitstellen",
-          "connection": "Verbindung ändern",
-          "rotation": "Zurück zur Anzeige"
-        }
-      },
-      "http": {
-        "title": "Geschützter Abruf",
-        "description": "Jeder Abruf erfordert eine HA-Anmeldung. Eine bisherige Datei bleibt ohne Anmeldung erreichbar, bis du sie entfernst.",
-        "data": {
-          "title": "Name",
-          "address": "Lokale Home-Assistant-Adresse"
-        },
-        "sections": {
-          "advanced": {
-            "name": "Adresse anpassen",
-            "data": {
-              "address": "Lokale Home-Assistant-Adresse",
-              "http_slug": "URL-Name"
-            }
-          }
-        },
-        "data_description": {
-          "address": "Mit Protokoll und ggf. Port, ohne Pfad."
-        }
-      },
-      "confirm_http": {
-        "title": "Adresse prüfen",
-        "description": "`{url}`\n\nJeder Abruf erfordert eine HA-Anmeldung. Eine bisherige Datei bleibt ohne Anmeldung erreichbar, bis du sie entfernst.\n\nNutze die Adresse mit einem Client, der die HA-Anmeldung unterstützt.\n\n{warning}",
-        "menu_options": {
-          "save": "Geschützt bereitstellen",
-          "connection": "Verbindung ändern",
-          "rotation": "Zurück zur Anzeige"
         }
       },
       "no_icon": {
@@ -221,31 +151,29 @@
         "menu_option_descriptions": {
           "rotation": "Erst Speichern aktualisiert den Feed. Die LaMetric ruft ihn regelmäßig ab.",
           "icon": "Nur die Symbolnummer wird an developer.lametric.com gesendet."
+        }
+      },
+      "confirm": {
+        "title": "Adresse prüfen",
+        "description": "Nach dem Speichern in der LaMetric-App unter **My Data DIY → Poll URL** einfügen. Wer die Adresse im lokalen Netz kennt, kann die Werte ohne Anmeldung lesen.\n\n`{url}`",
+        "menu_options": {
+          "save": "Speichern",
+          "connection": "Verbindung ändern",
+          "rotation": "Zurück zur Anzeige"
         }
       }
     },
     "create_entry": {
-      "file": "`{url}`\n\nFalls Home Assistant den Ordner www erst beim Speichern anlegt, starte Home Assistant danach einmal neu. Prüfe vor dem Verbinden, ob die Adresse JSON liefert.\n\nFalls die Ausgabe fehlt, prüfe die Reparaturhinweise. Trage die geprüfte Adresse in My Data DIY bei Poll URL ein.",
-      "http": "`{url}`\n\nNutze die Adresse mit einem Client, der die HA-Anmeldung unterstützt."
+      "poll": "Öffne in der LaMetric-App **My Data DIY** und kopiere diese Adresse in **Poll URL**.\n\n`{url}`\n\nBeginnt die Adresse mit `/api/`, stelle die lokale Home-Assistant-Adresse einschließlich Port voran. Behandle den Link wie ein Passwort. Er funktioniert im lokalen Netzwerk ohne Anmeldung."
     }
   },
   "options": {
     "error": {
-      "output_path_required": "Bitte gib einen Ausgabepfad ein.",
-      "output_path_must_be_inside_www": "Der Ausgabepfad muss innerhalb des Home-Assistant-www-Ordners liegen.",
-      "output_path_must_end_with_json": "Der Ausgabepfad muss mit .json enden.",
-      "http_slug_required": "Bitte gib einen HTTP-Pfad-Slug ein.",
-      "http_slug_invalid": "Der HTTP-Pfad-Slug muss Buchstaben oder Zahlen enthalten.",
-      "http_slug_not_unique": "Dieser HTTP-Pfad-Slug wird bereits von einem anderen Feed verwendet.",
       "frame_count_invalid": "Die Anzahl aktiver Frames ist ungültig.",
-      "output_path_not_unique": "Dieser Dateipfad ist bereits belegt.",
-      "output_path_invalid": "Bitte prüfe den Dateipfad unter www.",
       "choose_source": "Wähle mindestens einen Wert oder die Uhrzeit.",
       "too_many": "Nicht genug freie Plätze. Wähle weniger Werte.",
       "address_invalid": "Bitte gib eine erreichbare HA-Adresse mit http:// oder https:// ohne Pfad an.",
-      "invalid_icon": "Gib eine ganze Zahl zwischen 0 und 999999 ein.",
-      "file_exists": "Die Datei existiert bereits. Wähle einen freien Pfad. Bestehende Dateien werden nicht überschrieben.",
-      "write_failed": "Die Datei konnte nicht angelegt werden. Prüfe Pfad, Speicherplatz und Schreibrechte."
+      "invalid_icon": "Gib eine ganze Zahl zwischen 0 und 999999 ein."
     },
     "step": {
       "add": {
@@ -355,87 +283,14 @@
         }
       },
       "connection": {
-        "title": "Verbindung",
-        "description": "Deine LaMetric ruft die Werte über eine Adresse ab. Wer soll sie lesen können?",
-        "menu_options": {
-          "file": "My Data DIY",
-          "http": "Client mit HA-Anmeldung",
-          "rotation": "Zurück zur Anzeige"
-        },
-        "menu_option_descriptions": {
-          "file": "Für die LaMetric-App. Abruf ohne Anmeldung.",
-          "http": "Nur für Clients, die sich bei Home Assistant anmelden können."
-        }
-      },
-      "file": {
         "title": "My Data DIY",
-        "description": "Jeder, der die Adresse erreichen kann, kann deine Werte ohne Anmeldung lesen. Das kann auch außerhalb deines Heimnetzes gelten. Browser können frühere Werte zwischenspeichern.",
+        "description": "Home Assistant erzeugt die Poll URL automatisch. Prüfe die lokale Adresse.\n\n{url}",
         "data": {
           "title": "Name",
           "address": "Lokale Home-Assistant-Adresse"
         },
-        "sections": {
-          "advanced": {
-            "name": "Adresse anpassen",
-            "data": {
-              "address": "Lokale Home-Assistant-Adresse",
-              "output_path": "Dateipfad unter www"
-            }
-          }
-        },
         "data_description": {
           "address": "Mit Protokoll und ggf. Port, ohne Pfad."
-        }
-      },
-      "confirm_file": {
-        "title": "Adresse prüfen",
-        "description": "`{url}`\n\nJeder, der die Adresse erreichen kann, kann deine Werte ohne Anmeldung lesen. Das kann auch außerhalb deines Heimnetzes gelten.\n\nÖffne in der LaMetric-App **My Data DIY**, füge die Adresse bei **Poll URL** ein und wähle das Abrufintervall.\n\n{warning}\n\nFalls Home Assistant den Ordner www erst beim Speichern anlegt, starte Home Assistant danach einmal neu. Prüfe vor dem Verbinden, ob die Adresse JSON liefert.",
-        "menu_options": {
-          "save": "Ohne Anmeldung bereitstellen",
-          "connection": "Verbindung ändern",
-          "rotation": "Zurück zur Anzeige"
-        }
-      },
-      "http": {
-        "title": "Geschützter Abruf",
-        "description": "Jeder Abruf erfordert eine HA-Anmeldung. Eine bisherige Datei bleibt ohne Anmeldung erreichbar, bis du sie entfernst.",
-        "data": {
-          "title": "Name",
-          "address": "Lokale Home-Assistant-Adresse"
-        },
-        "sections": {
-          "advanced": {
-            "name": "Adresse anpassen",
-            "data": {
-              "address": "Lokale Home-Assistant-Adresse",
-              "http_slug": "URL-Name"
-            }
-          }
-        },
-        "data_description": {
-          "address": "Mit Protokoll und ggf. Port, ohne Pfad."
-        }
-      },
-      "confirm_http": {
-        "title": "Adresse prüfen",
-        "description": "`{url}`\n\nJeder Abruf erfordert eine HA-Anmeldung. Eine bisherige Datei bleibt ohne Anmeldung erreichbar, bis du sie entfernst.\n\nNutze die Adresse mit einem Client, der die HA-Anmeldung unterstützt.\n\n{warning}",
-        "menu_options": {
-          "save": "Geschützt bereitstellen",
-          "connection": "Verbindung ändern",
-          "rotation": "Zurück zur Anzeige"
-        }
-      },
-      "current": {
-        "title": "Verbindung",
-        "description": "Adresse im Entwurf\n\n`{url}`",
-        "menu_options": {
-          "file": "My Data DIY",
-          "http": "Client mit HA-Anmeldung",
-          "rotation": "Zurück zur Anzeige"
-        },
-        "menu_option_descriptions": {
-          "file": "Für die LaMetric-App. Abruf ohne Anmeldung.",
-          "http": "Nur für Clients, die sich bei Home Assistant anmelden können."
         }
       },
       "no_icon": {
@@ -468,17 +323,13 @@
           "icon": "Nur die Symbolnummer wird an developer.lametric.com gesendet."
         }
       },
-      "missing_address": {
-        "title": "Verbindung",
-        "description": "Home Assistant hat keine nutzbare lokale Adresse. Wähle den Abruf, um die Basisadresse einzutragen.",
+      "confirm": {
+        "title": "Adresse prüfen",
+        "description": "Nach dem Speichern in der LaMetric-App unter **My Data DIY → Poll URL** einfügen. Wer die Adresse im lokalen Netz kennt, kann die Werte ohne Anmeldung lesen.\n\n`{url}`",
         "menu_options": {
-          "file": "My Data DIY",
-          "http": "Client mit HA-Anmeldung",
+          "save": "Speichern",
+          "connection": "Verbindung ändern",
           "rotation": "Zurück zur Anzeige"
-        },
-        "menu_option_descriptions": {
-          "file": "Für die LaMetric-App. Abruf ohne Anmeldung.",
-          "http": "Nur für Clients, die sich bei Home Assistant anmelden können."
         }
       }
     },
@@ -521,8 +372,6 @@
         "disabled": "Deaktiviert",
         "unavailable": "Nicht verfügbar",
         "invalid": "Wert oder Einheit prüfen",
-        "file": "Abruf ohne Anmeldung",
-        "http": "HA-Anmeldung erforderlich",
         "up": "Nach oben",
         "down": "Nach unten",
         "none": "Kein Symbol",
@@ -534,19 +383,19 @@
         "custom": "Eigene Symbolnummer eingeben …",
         "place": "Platz",
         "draft": "Entwurf · Noch nicht gespeichert",
-        "old_file": "Die bisherige Datei bleibt ohne Anmeldung erreichbar. Entferne sie bei Bedarf manuell nach dem Wechsel. Browser können frühere Werte zwischenspeichern.",
-        "changed_source": "Neue Quelle · Prüfe, ob Darstellung, Symbol und Einheit noch passen."
+        "changed_source": "Neue Quelle · Prüfe, ob Darstellung, Symbol und Einheit noch passen.",
+        "webhook": "Nur im lokalen Netz"
       }
     }
   },
   "issues": {
-    "target_conflict": {
-      "title": "Dateikonflikt bei {feed}",
-      "description": "Mehrere Feeds nutzen dieselbe Datei. Vergib in den Optionen unterschiedliche Dateipfade und aktualisiere danach alle Feeds mit lametric_mydata_diy.refresh."
+    "legacy_feed": {
+      "title": "LaMetric Poll-URL für {name} ändern",
+      "description": "Öffne **LaMetric** in der Seitenleiste. Wähle die Folge und dann **Poll URL kopieren**. Füge die Adresse in der LaMetric-App unter **My Data DIY → Poll URL** ein.\n\nDie alte Datei wird nicht mehr aktualisiert. Sie kann weiterhin ohne Anmeldung lesbar sein. Prüfe diese Pfade im Konfigurationsordner und entferne nur die alten Feed-Dateien, die du identifiziert hast.\n\n`{paths}`"
     },
-    "write_failed": {
-      "title": "Ausgabe für {feed} fehlgeschlagen",
-      "description": "Prüfe den Pfad unter www und die Schreibrechte. Starte danach lametric_mydata_diy.refresh."
+    "legacy_http": {
+      "title": "LaMetric Poll-URL für {name} ändern",
+      "description": "Der bisherige HTTP-Endpunkt entfällt. Kopiere unter LaMetric die neue Poll URL für deine lokalen Clients. Sie benötigt keine Anmeldung. Prüfe auch frühere öffentliche Dateien und entferne sie bei Bedarf.\n\n{paths}"
     }
   }
 }

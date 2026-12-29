@@ -48,25 +48,37 @@ async def test_panel(hass, enable_custom_integrations, tmp_path, hass_ws_client)
         await call("gallery", icon=123, animated=True)
         lookup.assert_awaited_with(hass, 123, animated=True)
         assert lookup.await_count == 2
-    path = tmp_path / draft["connection"]["output_path"]
-    assert not path.exists()
+    assert set(draft["connection"]) == {"title", "address"}
+    assert not (
+        await call(
+            "save",
+            **{**draft, "connection": dict(draft["connection"], webhook_id="override")},
+        )
+    )["success"]
     created = await call("save", **draft)
     assert created["result"]["entry_id"]
     await hass.async_block_till_done()
-    assert json.loads(path.read_text())["frames"][0]["text"] == "12.00 W"
     assert panel.frontend.async_panel_exists(hass, "lametric-displays")
-    collision = (await call("save", **draft))["result"]
-    assert collision["error"] in ("file_exists", "output_path_not_unique")
-    assert collision["suggestion"] != draft["connection"]["output_path"]
     feed = (await call("load"))["result"]["feeds"][0]
-    feed.pop("url")
+    url = feed.pop("url")
+    assert url.startswith("http://homeassistant.local:8123/api/webhook/")
+    assert not (tmp_path / "www").exists()
+    from custom_components.lametric_mydata_diy import _writers
+
+    async def current():
+        return (await _writers(hass)[feed["entry_id"]].async_get_payload())["frames"][
+            0
+        ]["text"]
+
+    assert await current() == "12.00 W"
     feed.pop("connection")
     feed["rows"][0]["suffix"] = " k"
     changed = await call("save", **feed)
     assert changed["result"] == created["result"]
     await hass.async_block_till_done()
     assert (await call("save", **feed))["result"] == {"error": "stale_edit"}
-    assert json.loads(path.read_text())["frames"][0]["text"] == "12.00 k"
+    assert await current() == "12.00 k"
+    assert (await call("load"))["result"]["feeds"][0]["url"] == url
     assert panel.frontend.async_panel_exists(hass, "lametric-displays")
     await hass.config_entries.async_remove(feed["entry_id"])
     assert not panel.frontend.async_panel_exists(hass, "lametric-displays")

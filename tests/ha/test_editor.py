@@ -68,8 +68,7 @@ async def test_rotation_and_icon(hass, enable_custom_integrations, tmp_path):
         r = await submit({"sources": ["sensor.pv"] * 7})
         assert r["errors"]["base"] == "too_many"
         await submit({"sources": ["sensor.pv"]})
-        await submit("connection")
-        r = await submit("file")
+        r = await submit("connection")
         data = {"title": "Test"}
         if "address" in r["data_schema"].schema:
             data["address"] = "http://homeassistant.local:8123"
@@ -102,7 +101,7 @@ async def test_abandon_existing_rotation(hass, enable_custom_integrations, tmp_p
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     path = tmp_path / "www/existing.json"
-    previous = path.read_bytes()
+    previous = dict(entry.data)
     flow = hass.config_entries.options
     r = await flow.async_init(entry.entry_id)
     key = r["flow_id"]
@@ -115,7 +114,7 @@ async def test_abandon_existing_rotation(hass, enable_custom_integrations, tmp_p
     await flow.async_configure(key, {"icon": 433})
     flow.async_abort(key)
     assert not entry.options
-    assert path.read_bytes() == previous
+    assert not path.exists() and entry.data == previous
     r = await flow.async_init(entry.entry_id)
     result = await flow.async_configure(r["flow_id"], {"next_step_id": "save"})
     assert result["data"]["frame_7_entity_id"] == "sensor.spare"
@@ -181,8 +180,7 @@ async def test_manual_origin_and_multiple_feeds(
         )
     key = result["flow_id"]
     await flow.async_configure(key, {"clock": True})
-    await flow.async_configure(key, {"next_step_id": "connection"})
-    result = await flow.async_configure(key, {"next_step_id": "file"})
+    result = await flow.async_configure(key, {"next_step_id": "connection"})
     assert "address" in result["data_schema"].schema
     result = await flow.async_configure(
         key, {"title": "Clock", "address": "http://127.0.0.1"}
@@ -191,12 +189,13 @@ async def test_manual_origin_and_multiple_feeds(
     result = await flow.async_configure(
         key, {"title": "Clock", "address": "http://homeassistant.local:8123/"}
     )
-    url = "http://homeassistant.local:8123/local/lametric/my_data_diy_2.json"
+    url = result["description_placeholders"]["url"]
+    assert url.startswith("http://homeassistant.local:8123/api/webhook/")
     assert result["description_placeholders"]["url"] == url
     result = await flow.async_configure(key, {"next_step_id": "save"})
     entry = result["result"]
     await hass.async_block_till_done()
-    assert (tmp_path / "www/lametric/my_data_diy_2.json").exists()
+    assert not (tmp_path / "www").exists()
     opts = hass.config_entries.options
     r = await opts.async_init(entry.entry_id)
     current = await opts.async_configure(r["flow_id"], {"next_step_id": "connection"})
@@ -287,9 +286,9 @@ async def test_price_and_icon_choices(hass, enable_custom_integrations, tmp_path
     result = await submit("save")
     assert result["data"]["frame_2_hide_when"] == "zero"
     await hass.async_block_till_done()
-    import json
+    from custom_components.lametric_mydata_diy import _writers
 
-    frames = json.loads((tmp_path / "www/prices.json").read_text())["frames"]
+    frames = (await _writers(hass)[entry.entry_id].async_get_payload())["frames"]
     assert frames[1] == {"text": "P 27.43ct", "duration": 4500}
     assert frames[0]["text"] == "27,431"
     await hass.config_entries.async_unload(entry.entry_id)

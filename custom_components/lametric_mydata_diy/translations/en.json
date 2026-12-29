@@ -1,21 +1,11 @@
 {
   "config": {
     "error": {
-      "output_path_required": "Please enter an output path.",
-      "output_path_must_be_inside_www": "The output path must be inside Home Assistant's www folder.",
-      "output_path_must_end_with_json": "The output path must end with .json.",
-      "http_slug_required": "Please enter an HTTP path slug.",
-      "http_slug_invalid": "The HTTP path slug must contain letters or numbers.",
-      "http_slug_not_unique": "This HTTP path slug is already used by another feed.",
       "frame_count_invalid": "The frame count is invalid.",
-      "output_path_not_unique": "Another feed uses this file path.",
-      "output_path_invalid": "Check the file path under www.",
       "choose_source": "Select at least one source or the clock.",
       "too_many": "Not enough slots. Select fewer readings.",
       "address_invalid": "Enter a reachable HA URL starting with http:// or https:// without a path.",
-      "invalid_icon": "Enter a whole number between 0 and 999999.",
-      "file_exists": "File already exists. Choose an unused path. Existing files are preserved.",
-      "write_failed": "Could not create the file. Check the path, free space and write permissions."
+      "invalid_icon": "Enter a whole number between 0 and 999999."
     },
     "step": {
       "add": {
@@ -123,74 +113,14 @@
         }
       },
       "connection": {
-        "title": "Connection",
-        "description": "LaMetric fetches readings from a URL. Who can access them?",
-        "menu_options": {
-          "file": "My Data DIY",
-          "http": "Authenticated client",
-          "rotation": "Back to display"
-        },
-        "menu_option_descriptions": {
-          "file": "For the LaMetric app. No login required.",
-          "http": "Only for clients that can authenticate with Home Assistant."
-        }
-      },
-      "file": {
         "title": "My Data DIY",
-        "description": "Anyone who can reach the URL can read these values without signing in. This may include access outside your home network. Browsers may cache earlier readings.",
+        "description": "Home Assistant generates the Poll URL automatically. Check the local address.\n\n{url}",
         "data": {
           "title": "Name",
           "address": "Local Home Assistant address"
         },
-        "sections": {
-          "advanced": {
-            "name": "Customize address",
-            "data": {
-              "address": "Local Home Assistant address",
-              "output_path": "File path under www"
-            }
-          }
-        },
         "data_description": {
           "address": "Include protocol and port if needed. Omit the path."
-        }
-      },
-      "confirm_file": {
-        "title": "Review address",
-        "description": "`{url}`\n\nAnyone who can reach the URL can read these values without signing in. This may include access outside your home network.\n\nIn the LaMetric app open **My Data DIY**, paste the address into **Poll URL** and select a poll interval.\n\n{warning}\n\nIf Home Assistant creates the www folder for the first time on save, restart Home Assistant once. Check that the URL returns JSON before connecting.",
-        "menu_options": {
-          "save": "Publish without authentication",
-          "connection": "Change connection",
-          "rotation": "Back to display"
-        }
-      },
-      "http": {
-        "title": "Authenticated access",
-        "description": "Every request requires HA authentication. Previous files remain accessible without signing in until removed.",
-        "data": {
-          "title": "Name",
-          "address": "Local Home Assistant address"
-        },
-        "sections": {
-          "advanced": {
-            "name": "Customize address",
-            "data": {
-              "address": "Local Home Assistant address",
-              "http_slug": "URL slug"
-            }
-          }
-        },
-        "data_description": {
-          "address": "Include protocol and port if needed. Omit the path."
-        }
-      },
-      "confirm_http": {
-        "title": "Review address",
-        "description": "`{url}`\n\nEvery request requires HA authentication. Previous files remain accessible without signing in until removed.\n\nUse the address with a client that supports HA authentication.\n\n{warning}",
-        "menu_options": {
-          "save": "Publish with authentication",
-          "connection": "Change connection",
-          "rotation": "Back to display"
         }
       },
       "no_icon": {
@@ -221,31 +151,29 @@
         "menu_option_descriptions": {
           "rotation": "Saving updates the feed. LaMetric fetches it periodically.",
           "icon": "Only the icon number is sent to developer.lametric.com."
+        }
+      },
+      "confirm": {
+        "title": "Review address",
+        "description": "After saving, paste this address into **My Data DIY → Poll URL**. Anyone on the local network with this address can read the values without signing in.\n\n`{url}`",
+        "menu_options": {
+          "save": "Save",
+          "connection": "Change connection",
+          "rotation": "Back to display"
         }
       }
     },
     "create_entry": {
-      "file": "`{url}`\n\nIf Home Assistant creates the www folder for the first time on save, restart Home Assistant once. Check that the URL returns JSON before connecting.\n\nIf the feed is missing, check Repairs. Enter the verified address in My Data DIY under Poll URL.",
-      "http": "`{url}`\n\nUse the address with a client that supports HA authentication."
+      "poll": "In the LaMetric app, open **My Data DIY** and paste this address into **Poll URL**.\n\n`{url}`\n\nIf it starts with `/api/`, prepend your local Home Assistant address including the port. Treat this URL like a password. It works on the local network without signing in."
     }
   },
   "options": {
     "error": {
-      "output_path_required": "Please enter an output path.",
-      "output_path_must_be_inside_www": "The output path must be inside Home Assistant's www folder.",
-      "output_path_must_end_with_json": "The output path must end with .json.",
-      "http_slug_required": "Please enter an HTTP path slug.",
-      "http_slug_invalid": "The HTTP path slug must contain letters or numbers.",
-      "http_slug_not_unique": "This HTTP path slug is already used by another feed.",
       "frame_count_invalid": "The frame count is invalid.",
-      "output_path_not_unique": "Another feed uses this file path.",
-      "output_path_invalid": "Check the file path under www.",
       "choose_source": "Select at least one source or the clock.",
       "too_many": "Not enough slots. Select fewer readings.",
       "address_invalid": "Enter a reachable HA URL starting with http:// or https:// without a path.",
-      "invalid_icon": "Enter a whole number between 0 and 999999.",
-      "file_exists": "File already exists. Choose an unused path. Existing files are preserved.",
-      "write_failed": "Could not create the file. Check the path, free space and write permissions."
+      "invalid_icon": "Enter a whole number between 0 and 999999."
     },
     "step": {
       "add": {
@@ -355,87 +283,14 @@
         }
       },
       "connection": {
-        "title": "Connection",
-        "description": "LaMetric fetches readings from a URL. Who can access them?",
-        "menu_options": {
-          "file": "My Data DIY",
-          "http": "Authenticated client",
-          "rotation": "Back to display"
-        },
-        "menu_option_descriptions": {
-          "file": "For the LaMetric app. No login required.",
-          "http": "Only for clients that can authenticate with Home Assistant."
-        }
-      },
-      "file": {
         "title": "My Data DIY",
-        "description": "Anyone who can reach the URL can read these values without signing in. This may include access outside your home network. Browsers may cache earlier readings.",
+        "description": "Home Assistant generates the Poll URL automatically. Check the local address.\n\n{url}",
         "data": {
           "title": "Name",
           "address": "Local Home Assistant address"
         },
-        "sections": {
-          "advanced": {
-            "name": "Customize address",
-            "data": {
-              "address": "Local Home Assistant address",
-              "output_path": "File path under www"
-            }
-          }
-        },
         "data_description": {
           "address": "Include protocol and port if needed. Omit the path."
-        }
-      },
-      "confirm_file": {
-        "title": "Review address",
-        "description": "`{url}`\n\nAnyone who can reach the URL can read these values without signing in. This may include access outside your home network.\n\nIn the LaMetric app open **My Data DIY**, paste the address into **Poll URL** and select a poll interval.\n\n{warning}\n\nIf Home Assistant creates the www folder for the first time on save, restart Home Assistant once. Check that the URL returns JSON before connecting.",
-        "menu_options": {
-          "save": "Publish without authentication",
-          "connection": "Change connection",
-          "rotation": "Back to display"
-        }
-      },
-      "http": {
-        "title": "Authenticated access",
-        "description": "Every request requires HA authentication. Previous files remain accessible without signing in until removed.",
-        "data": {
-          "title": "Name",
-          "address": "Local Home Assistant address"
-        },
-        "sections": {
-          "advanced": {
-            "name": "Customize address",
-            "data": {
-              "address": "Local Home Assistant address",
-              "http_slug": "URL slug"
-            }
-          }
-        },
-        "data_description": {
-          "address": "Include protocol and port if needed. Omit the path."
-        }
-      },
-      "confirm_http": {
-        "title": "Review address",
-        "description": "`{url}`\n\nEvery request requires HA authentication. Previous files remain accessible without signing in until removed.\n\nUse the address with a client that supports HA authentication.\n\n{warning}",
-        "menu_options": {
-          "save": "Publish with authentication",
-          "connection": "Change connection",
-          "rotation": "Back to display"
-        }
-      },
-      "current": {
-        "title": "Connection",
-        "description": "Draft URL\n\n`{url}`",
-        "menu_options": {
-          "file": "My Data DIY",
-          "http": "Authenticated client",
-          "rotation": "Back to display"
-        },
-        "menu_option_descriptions": {
-          "file": "For the LaMetric app. No login required.",
-          "http": "Only for clients that can authenticate with Home Assistant."
         }
       },
       "no_icon": {
@@ -468,17 +323,13 @@
           "icon": "Only the icon number is sent to developer.lametric.com."
         }
       },
-      "missing_address": {
-        "title": "Connection",
-        "description": "No usable local Home Assistant URL was found. Choose the delivery method to enter the base URL.",
+      "confirm": {
+        "title": "Review address",
+        "description": "After saving, paste this address into **My Data DIY → Poll URL**. Anyone on the local network with this address can read the values without signing in.\n\n`{url}`",
         "menu_options": {
-          "file": "My Data DIY",
-          "http": "Authenticated client",
+          "save": "Save",
+          "connection": "Change connection",
           "rotation": "Back to display"
-        },
-        "menu_option_descriptions": {
-          "file": "For the LaMetric app. No login required.",
-          "http": "Only for clients that can authenticate with Home Assistant."
         }
       }
     },
@@ -521,8 +372,6 @@
         "disabled": "Disabled",
         "unavailable": "Unavailable",
         "invalid": "Check value or unit",
-        "file": "Accessible without signing in",
-        "http": "Requires HA authentication",
         "up": "Move up",
         "down": "Move down",
         "none": "No icon",
@@ -534,19 +383,19 @@
         "custom": "Enter custom icon number …",
         "place": "Position",
         "draft": "Draft · Unsaved changes",
-        "old_file": "The previous file remains accessible without signing in. Remove it manually after switching if needed. Browsers may cache earlier readings.",
-        "changed_source": "New source · Check the format, icon and unit before applying."
+        "changed_source": "New source · Check the format, icon and unit before applying.",
+        "webhook": "Local network only"
       }
     }
   },
   "issues": {
-    "target_conflict": {
-      "title": "File conflict for {feed}",
-      "description": "Multiple feeds use the same file. Assign separate paths in the options and run lametric_mydata_diy.refresh for all feeds."
+    "legacy_feed": {
+      "title": "Update the LaMetric Poll URL for {name}",
+      "description": "Open **LaMetric** in the sidebar. Select the sequence and choose **Copy Poll URL**. Paste the address into **My Data DIY → Poll URL** in the LaMetric app.\n\nThe old file no longer updates and may still be readable without authentication. Check these paths in the configuration folder and remove only confirmed obsolete feed files.\n\n`{paths}`"
     },
-    "write_failed": {
-      "title": "Could not publish {feed}",
-      "description": "Check the path under www and write permissions, then run lametric_mydata_diy.refresh."
+    "legacy_http": {
+      "title": "Update the LaMetric Poll URL for {name}",
+      "description": "The previous HTTP endpoint has been retired. Copy the new Poll URL from LaMetric for local clients. It requires no sign-in. Check and remove any obsolete public files.\n\n{paths}"
     }
   }
 }
