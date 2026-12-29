@@ -1,4 +1,4 @@
-"""Fixtures for file feed tests."""
+"""Fixtures for feed tests."""
 
 import pytest
 

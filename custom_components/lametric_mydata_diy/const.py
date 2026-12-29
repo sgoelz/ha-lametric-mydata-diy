@@ -10,7 +10,6 @@ SERVICE_REFRESH: Final = "refresh"
 
 CONF_PRESET: Final = "preset"
 CONF_TITLE: Final = "title"
-CONF_OUTPUT_PATH: Final = "output_path"
 CONF_ENTITY_ID: Final = "entity_id"
 CONF_ICON: Final = "icon"
 CONF_DURATION: Final = "duration"
@@ -73,7 +72,6 @@ PRESET_OPTIONS: Final = [
 
 DEFAULT_TIME_ICON: Final = 7645
 
-DEFAULT_OUTPUT_PATH: Final = "www/lametric/my_data_diy.json"
 DEFAULT_FRAME_COUNT: Final = 4
 MAX_FRAME_COUNT: Final = 8
 DEFAULT_TITLE: Final = "LaMetric Feed"
@@ -81,7 +79,7 @@ DEFAULT_TITLE: Final = "LaMetric Feed"
 DEFAULT_FRAMES: Final = (
     {
         CONF_ENABLED: True,
-        CONF_ENTITY_ID: "sensor.total_dc_power",
+        CONF_ENTITY_ID: "",
         CONF_ICON: 27464,
         CONF_DURATION: 4000,
         CONF_FORMAT: FORMAT_POWER,
@@ -92,7 +90,7 @@ DEFAULT_FRAMES: Final = (
     },
     {
         CONF_ENABLED: True,
-        CONF_ENTITY_ID: "sensor.battery_level",
+        CONF_ENTITY_ID: "",
         CONF_ICON: 389,
         CONF_DURATION: 3000,
         CONF_FORMAT: FORMAT_PERCENT,
@@ -103,7 +101,7 @@ DEFAULT_FRAMES: Final = (
     },
     {
         CONF_ENABLED: True,
-        CONF_ENTITY_ID: "sensor.skoda_enyaq_batteriestand",
+        CONF_ENTITY_ID: "",
         CONF_ICON: 2809,
         CONF_DURATION: 3000,
         CONF_FORMAT: FORMAT_PERCENT,
@@ -114,7 +112,7 @@ DEFAULT_FRAMES: Final = (
     },
     {
         CONF_ENABLED: True,
-        CONF_ENTITY_ID: "sensor.batteriestand",
+        CONF_ENTITY_ID: "",
         CONF_ICON: 2818,
         CONF_DURATION: 3000,
         CONF_FORMAT: FORMAT_PERCENT,

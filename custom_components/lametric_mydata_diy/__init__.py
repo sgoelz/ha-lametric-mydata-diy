@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-import json
-import logging
-from pathlib import Path
-from pathlib import PurePosixPath
 from typing import Any
-from uuid import uuid4
 
+from aiohttp import web
+from homeassistant.components import webhook
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.const import CONF_WEBHOOK_ID, EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import Event, HomeAssistant, ServiceCall, State
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -25,16 +23,14 @@ from .const import (
     CONF_DURATION,
     CONF_ENABLED,
     CONF_ENTITY_ID,
-    CONF_FRAME_COUNT,
     CONF_FORMAT,
+    CONF_FRAME_COUNT,
     CONF_HIDE_WHEN,
     CONF_ICON,
-    CONF_OUTPUT_PATH,
     CONF_PREFIX,
     CONF_SUFFIX,
     DEFAULT_FRAME_COUNT,
     DEFAULT_FRAMES,
-    DEFAULT_OUTPUT_PATH,
     DEFAULT_TIME_ICON,
     DOMAIN,
     FORMAT_CURRENT,
@@ -53,7 +49,6 @@ from .const import (
     frame_key,
 )
 
-_LOGGER = logging.getLogger(__name__)
 Unsub = Callable[[], None]
 
 
@@ -279,17 +274,29 @@ def _frame_config(config: dict[str, Any], index: int) -> dict[str, Any]:
     """Extract one frame config from flattened config-entry data."""
     defaults = DEFAULT_FRAMES[index - 1]
     return {
-        CONF_ENABLED: bool(config.get(frame_key(index, CONF_ENABLED), defaults[CONF_ENABLED])),
+        CONF_ENABLED: bool(
+            config.get(frame_key(index, CONF_ENABLED), defaults[CONF_ENABLED])
+        ),
         CONF_CURRENT_TIME: bool(
             config.get(frame_key(index, CONF_CURRENT_TIME), defaults[CONF_CURRENT_TIME])
         ),
-        CONF_ENTITY_ID: config.get(frame_key(index, CONF_ENTITY_ID), defaults[CONF_ENTITY_ID]),
+        CONF_ENTITY_ID: config.get(
+            frame_key(index, CONF_ENTITY_ID), defaults[CONF_ENTITY_ID]
+        ),
         CONF_ICON: int(config.get(frame_key(index, CONF_ICON), defaults[CONF_ICON])),
-        CONF_DURATION: int(config.get(frame_key(index, CONF_DURATION), defaults[CONF_DURATION])),
+        CONF_DURATION: int(
+            config.get(frame_key(index, CONF_DURATION), defaults[CONF_DURATION])
+        ),
         CONF_FORMAT: config.get(frame_key(index, CONF_FORMAT), defaults[CONF_FORMAT]),
-        CONF_HIDE_WHEN: config.get(frame_key(index, CONF_HIDE_WHEN), defaults[CONF_HIDE_WHEN]),
-        CONF_PREFIX: str(config.get(frame_key(index, CONF_PREFIX), defaults[CONF_PREFIX])),
-        CONF_SUFFIX: str(config.get(frame_key(index, CONF_SUFFIX), defaults[CONF_SUFFIX])),
+        CONF_HIDE_WHEN: config.get(
+            frame_key(index, CONF_HIDE_WHEN), defaults[CONF_HIDE_WHEN]
+        ),
+        CONF_PREFIX: str(
+            config.get(frame_key(index, CONF_PREFIX), defaults[CONF_PREFIX])
+        ),
+        CONF_SUFFIX: str(
+            config.get(frame_key(index, CONF_SUFFIX), defaults[CONF_SUFFIX])
+        ),
     }
 
 
@@ -298,40 +305,14 @@ def _frame_uses_current_time(frame: dict[str, Any]) -> bool:
     return bool(frame[CONF_CURRENT_TIME] or frame[CONF_FORMAT] == FORMAT_TIME)
 
 
-def _write_payload(target: Path, payload: dict[str, Any]) -> None:
-    """Write payload atomically."""
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temp_path = target.with_name(f"{target.name}.{uuid4().hex}.tmp")
-    temp_path.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
-    temp_path.replace(target)
-
-
-def _resolve_output_path(hass: HomeAssistant, raw_path: Any) -> Path:
-    """Resolve an output path and keep writes confined to /config/www."""
-    relative = str(raw_path or DEFAULT_OUTPUT_PATH).strip().lstrip("/")
-    normalized = PurePosixPath(relative)
-    if not normalized.parts or normalized.parts[0] != "www":
-        raise ValueError("output path must stay inside /config/www")
-    if ".." in normalized.parts:
-        raise ValueError("output path must stay inside /config/www")
-    if normalized.suffix != ".json":
-        raise ValueError("output path must end with .json")
-
-    base_path = Path(hass.config.path("www")).resolve()
-    target_path = Path(hass.config.path(normalized.as_posix())).resolve(strict=False)
-    if target_path != base_path and base_path not in target_path.parents:
-        raise ValueError("output path resolved outside /config/www")
-
-    return target_path
-
-
-class LaMetricFeedWriter:
+class LaMetricFeed:
     """Manage feed generation for one config entry."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
-        """Initialize the writer."""
+        """Initialize the in-memory feed."""
         self.hass = hass
         self.entry = entry
+        self.payload: dict[str, list[dict[str, Any]]] = {"frames": []}
         self._unsubs: list[Unsub] = []
         self._delayed_unsub: Unsub | None = None
         self._started_unsub: Unsub | None = None
@@ -341,18 +322,22 @@ class LaMetricFeedWriter:
         """Return merged config."""
         return _entry_config(self.entry)
 
-    @property
-    def output_path(self) -> Path:
-        """Return the absolute target path for the JSON payload."""
-        return _resolve_output_path(
-            self.hass,
-            self.config.get(CONF_OUTPUT_PATH, DEFAULT_OUTPUT_PATH),
-        )
+    async def async_handle(
+        self, hass: HomeAssistant, webhook_id: str, request: web.Request
+    ) -> web.Response:
+        """Serve the most recent snapshot only through the registered local webhook."""
+        return web.json_response(self.payload, headers={"Cache-Control": "no-store"})
 
     @property
     def frame_count(self) -> int:
         """Return the number of configured frames to render."""
-        return max(1, min(MAX_FRAME_COUNT, int(self.config.get(CONF_FRAME_COUNT, DEFAULT_FRAME_COUNT))))
+        return max(
+            1,
+            min(
+                MAX_FRAME_COUNT,
+                int(self.config.get(CONF_FRAME_COUNT, DEFAULT_FRAME_COUNT)),
+            ),
+        )
 
     @property
     def tracked_entities(self) -> list[str]:
@@ -400,7 +385,7 @@ class LaMetricFeedWriter:
             EVENT_HOMEASSISTANT_STARTED,
             self._handle_started,
         )
-        await self.async_write_payload()
+        await self.async_refresh()
 
     async def async_stop(self) -> None:
         """Stop listeners."""
@@ -413,14 +398,8 @@ class LaMetricFeedWriter:
         while self._unsubs:
             self._unsubs.pop()()
 
-    async def async_write_payload(self) -> None:
-        """Render and write the current payload."""
-        try:
-            output_path = self.output_path
-        except ValueError as err:
-            _LOGGER.error("Invalid output path for %s: %s", self.entry.entry_id, err)
-            return
-
+    async def async_refresh(self) -> None:
+        """Refresh the snapshot without touching the filesystem."""
         payload = {"frames": []}
         for idx in range(1, self.frame_count + 1):
             frame = _frame_config(self.config, idx)
@@ -448,48 +427,63 @@ class LaMetricFeedWriter:
                 payload_frame["icon"] = frame[CONF_ICON]
             payload["frames"].append(payload_frame)
 
-        await self.hass.async_add_executor_job(_write_payload, output_path, payload)
-        _LOGGER.debug("Updated LaMetric feed for %s at %s", self.entry.entry_id, output_path)
+        self.payload = payload
 
     async def _handle_state_change(self, event: Event) -> None:
         """Update feed when a tracked entity changes."""
-        await self.async_write_payload()
+        await self.async_refresh()
 
     async def _handle_time_tick(self, now: Any) -> None:
         """Refresh time-based frames once per minute."""
         del now
-        await self.async_write_payload()
+        await self.async_refresh()
 
     async def _handle_started(self, event: Event) -> None:
-        """Delay first write slightly after startup."""
+        """Refresh once more after startup."""
         del event
         self._started_unsub = None
 
-        async def _delayed_write(_now: Any) -> None:
+        async def _delayed_refresh(_now: Any) -> None:
             self._delayed_unsub = None
-            await self.async_write_payload()
+            await self.async_refresh()
 
-        self._delayed_unsub = async_call_later(self.hass, 15, _delayed_write)
+        self._delayed_unsub = async_call_later(self.hass, 15, _delayed_refresh)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up LaMetric My Data DIY from a config entry."""
     hass.data.setdefault(DOMAIN, {})
-    writer = LaMetricFeedWriter(hass, entry)
-    hass.data[DOMAIN][entry.entry_id] = writer
-    await writer.async_start()
+    feed = LaMetricFeed(hass, entry)
+    webhook_id = entry.data[CONF_WEBHOOK_ID]
+    webhook.async_register(
+        hass,
+        DOMAIN,
+        entry.title,
+        webhook_id,
+        feed.async_handle,
+        allowed_methods=["GET"],
+        local_only=True,
+    )
+    entry.async_on_unload(lambda: webhook.async_unregister(hass, webhook_id))
+    try:
+        await feed.async_start()
+    except BaseException:
+        await feed.async_stop()
+        raise
+    hass.data[DOMAIN][entry.entry_id] = feed
 
     if not hass.services.has_service(DOMAIN, SERVICE_REFRESH):
+
         async def _handle_refresh(call: ServiceCall) -> None:
             entry_id = call.data.get("entry_id")
-            writers: dict[str, LaMetricFeedWriter] = hass.data[DOMAIN]
+            feeds: dict[str, LaMetricFeed] = hass.data[DOMAIN]
             if entry_id:
-                writer = writers.get(entry_id)
-                if writer is not None:
-                    await writer.async_write_payload()
+                feed = feeds.get(entry_id)
+                if feed is not None:
+                    await feed.async_refresh()
                 return
-            for item in writers.values():
-                await item.async_write_payload()
+            for item in feeds.values():
+                await item.async_refresh()
 
         hass.services.async_register(DOMAIN, SERVICE_REFRESH, _handle_refresh)
 
@@ -499,8 +493,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
-    writer: LaMetricFeedWriter = hass.data[DOMAIN].pop(entry.entry_id)
-    await writer.async_stop()
+    feed: LaMetricFeed = hass.data[DOMAIN].pop(entry.entry_id)
+    await feed.async_stop()
 
     if not hass.data[DOMAIN] and hass.services.has_service(DOMAIN, SERVICE_REFRESH):
         hass.services.async_remove(DOMAIN, SERVICE_REFRESH)
@@ -520,26 +514,29 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     data = dict(entry.data)
     options = dict(entry.options)
-    updated = False
-
-    if CONF_FRAME_COUNT not in data:
-        data[CONF_FRAME_COUNT] = DEFAULT_FRAME_COUNT
-        updated = True
-
+    # Before 0.4 the output path could be overridden in options.
+    old_paths = {settings.pop("output_path", None) for settings in (data, options)}
+    options.pop(CONF_WEBHOOK_ID, None)
+    if not data.get(CONF_WEBHOOK_ID):
+        data[CONF_WEBHOOK_ID] = webhook.async_generate_id()
+        paths = sorted(path for path in old_paths if path) or [
+            "www/lametric/my_data_diy.json"
+        ]
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            f"legacy_feed_{entry.entry_id}",
+            is_fixable=False,
+            is_persistent=True,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="legacy_feed",
+            translation_placeholders={"name": entry.title, "paths": ", ".join(paths)},
+        )
+    data.setdefault(CONF_FRAME_COUNT, DEFAULT_FRAME_COUNT)
     for idx, defaults in enumerate(DEFAULT_FRAMES, start=1):
         for key, default in defaults.items():
-            flat_key = frame_key(idx, key)
-            if flat_key not in data:
-                data[flat_key] = default
-                updated = True
-
-    if updated:
-        hass.config_entries.async_update_entry(
-            entry,
-            data=data,
-            options=options,
-            version=1,
-            minor_version=2,
-        )
-
+            data.setdefault(frame_key(idx, key), default)
+    hass.config_entries.async_update_entry(
+        entry, data=data, options=options, version=1, minor_version=5
+    )
     return True

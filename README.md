@@ -10,13 +10,49 @@ This custom integration lets you configure up to eight rotating LaMetric frames 
 - an optional preset for common frame types
 - an optional prefix
 - an optional suffix
-- output only under Home Assistant's `www/...` folder
 
-The integration writes a JSON file into Home Assistant's `www/...` folder, so the resulting URL can be polled directly by the LaMetric app:
+Home Assistant serves each feed directly from memory. It generates a separate
+local webhook URL for each entry. You only need to copy it into the LaMetric app.
 
-```text
-http://<home-assistant>:8123/local/lametric/my_data_diy.json
-```
+## Upgrading from a file-based release
+
+**As of v0.4.0, replace each Poll URL once.** Your configured frames and
+overrides carry over. Existing `/local/` URLs stop updating and may keep
+serving stale values.
+
+1. Back up Home Assistant. Install the stable update and restart Home Assistant.
+2. Open **Settings → Devices & services → LaMetric My Data DIY**. Select
+   **Configure** for the existing entry to see its new Poll URL. You can close
+   the dialog after copying it. Repeat for each entry.
+3. In the LaMetric app, open **My Data DIY** and paste the complete URL into
+   **Poll URL**. Check that fresh readings arrive after the next poll.
+4. **Clean up old files.** Open **Settings → Repairs** for the previous path.
+   For example, `www/lametric/my_data_diy.json` means
+   `/config/www/lametric/my_data_diy.json`. Check previous custom paths too.
+   Verify each file belongs to this integration before removing it. Home
+   Assistant [serves files from www without authentication](https://www.home-assistant.io/integrations/http/#hosting-files).
+   The integration leaves existing files untouched, so the last readings can
+   remain publicly accessible until those files are removed.
+
+The separate v0.6.0b1 preview still uses file output. The instructions here
+apply to the stable v0.4.0 release.
+
+## Poll URL and privacy
+
+Open **My Data DIY → Poll URL** on your phone. A typical address has the form
+`http://homeassistant.local:8123/api/webhook/<generated-id>`. Use the value
+Home Assistant shows you. If only `/api/webhook/…` appears, prepend the local
+address and port that your clock can reach. Keep the entire generated path.
+
+- Treat the URL like a password. Avoid posting it in logs, screenshots or issues.
+  Anyone with local access and the URL can read the selected values without signing in.
+- The [Home Assistant webhook](https://www.home-assistant.io/triggers/webhook/)
+  accepts local GET requests only. Keep the clock and Home Assistant on the
+  same trusted network. Do not publish the webhook through a reverse proxy.
+- A successful poll returns JSON containing `frames`. An empty HTTP 200 response
+  can indicate a wrong URL or a request that Home Assistant considers remote.
+- The URL survives restarts and settings changes. If a link is exposed, record
+  your frame settings, remove the entry to revoke the link and create a new entry.
 
 ## Features
 
@@ -37,7 +73,7 @@ http://<home-assistant>:8123/local/lametric/my_data_diy.json
 - Automatic minute-based refresh for time frames
 - Human-friendly German and English labels in setup and options
 - Manual refresh service: `lametric_mydata_diy.refresh`
-- Writes a static JSON feed for LaMetric `My Data DIY`
+- One local, read-only webhook per feed with caching disabled
 
 ## Installation
 
@@ -61,7 +97,6 @@ The setup runs in two steps:
 
 1. General settings
    - feed title
-   - one output path inside your Home Assistant config directory (default: `www/lametric/my_data_diy.json`)
    - active frame count
 2. Frame settings for the active frames only
    - optional preset
@@ -72,6 +107,10 @@ The setup runs in two steps:
    - format
    - optional hide rule for zero or empty values
    - optional prefix/suffix
+
+Entity fields start empty. Enter your own entity IDs or select the clock.
+After saving, copy the generated address into **My Data DIY → Poll URL**
+and set the poll interval. You can find it again under **Configure**.
 
 Active frames are controlled by the configured frame count. In the second step, each frame is shown
 as its own collapsible section. Setting icon `0` removes the icon and keeps the text for regular
@@ -158,6 +197,5 @@ Clock-frame example:
 ## Roadmap
 
 - configurable decimal precision for generic numeric values
-- optional direct HTTP view instead of file output
 - diagnostics and repair flow
 - richer icon guidance or a lightweight icon picker

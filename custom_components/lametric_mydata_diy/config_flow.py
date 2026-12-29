@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from pathlib import PurePosixPath
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant import config_entries
+from homeassistant.components import webhook
+from homeassistant.const import CONF_WEBHOOK_ID
 from homeassistant.data_entry_flow import section
+from homeassistant.helpers.network import NoURLAvailableError
 from homeassistant.helpers.selector import (
     BooleanSelector,
     NumberSelector,
@@ -26,22 +27,20 @@ from .const import (
     CONF_DURATION,
     CONF_ENABLED,
     CONF_ENTITY_ID,
-    CONF_FRAME_COUNT,
     CONF_FORMAT,
-    CONF_PRESET,
+    CONF_FRAME_COUNT,
     CONF_HIDE_WHEN,
     CONF_ICON,
-    CONF_OUTPUT_PATH,
     CONF_PREFIX,
+    CONF_PRESET,
     CONF_SUFFIX,
     CONF_TITLE,
     DEFAULT_FRAME_COUNT,
     DEFAULT_FRAMES,
-    DEFAULT_OUTPUT_PATH,
     DEFAULT_TITLE,
     DOMAIN,
-    FRAME_PRESET_VALUES,
     FORMAT_OPTIONS,
+    FRAME_PRESET_VALUES,
     HIDE_WHEN_OPTIONS,
     MAX_FRAME_COUNT,
     PRESET_NONE,
@@ -56,19 +55,14 @@ def _normalize_title(raw: Any, fallback: str = DEFAULT_TITLE) -> str:
     return title or fallback
 
 
-def _normalize_output_path(raw: Any) -> str:
-    """Normalize and validate the output path inside /config."""
-    value = str(raw or "").strip().lstrip("/")
-    if not value:
-        raise vol.Invalid("output_path_required")
-    normalized = PurePosixPath(value)
-    if not normalized.parts or normalized.parts[0] != "www":
-        raise vol.Invalid("output_path_must_be_inside_www")
-    if ".." in normalized.parts:
-        raise vol.Invalid("output_path_must_be_inside_www")
-    if normalized.suffix != ".json":
-        raise vol.Invalid("output_path_must_end_with_json")
-    return normalized.as_posix()
+def _poll_url(hass, webhook_id: str) -> str:
+    """Never advertise an external or cloud host for a LAN-only webhook."""
+    try:
+        return webhook.async_generate_url(
+            hass, webhook_id, allow_external=False, prefer_external=False
+        )
+    except NoURLAvailableError:
+        return webhook.async_generate_path(webhook_id)
 
 
 def _coerce_frame_count(raw: Any) -> int:
@@ -84,11 +78,11 @@ def _defaults_from_mapping(mapping: Mapping[str, Any] | None) -> dict[str, Any]:
     """Return defaults merged with hardcoded fallbacks."""
     defaults: dict[str, Any] = {
         CONF_TITLE: DEFAULT_TITLE,
-        CONF_OUTPUT_PATH: DEFAULT_OUTPUT_PATH,
         CONF_FRAME_COUNT: DEFAULT_FRAME_COUNT,
     }
     if mapping:
         defaults.update(mapping)
+        defaults.pop(CONF_WEBHOOK_ID, None)
 
     for idx, frame in enumerate(DEFAULT_FRAMES, start=1):
         for key, value in frame.items():
@@ -104,10 +98,6 @@ def _general_schema(defaults: Mapping[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_TITLE,
                 default=defaults.get(CONF_TITLE, DEFAULT_TITLE),
-            ): TextSelector(),
-            vol.Required(
-                CONF_OUTPUT_PATH,
-                default=defaults.get(CONF_OUTPUT_PATH, DEFAULT_OUTPUT_PATH),
             ): TextSelector(),
             vol.Required(
                 CONF_FRAME_COUNT,
@@ -298,7 +288,7 @@ class LaMetricMyDataDIYConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for LaMetric My Data DIY."""
 
     VERSION = 1
-    MINOR_VERSION = 2
+    MINOR_VERSION = 5
 
     def __init__(self) -> None:
         """Initialize the config flow."""
@@ -307,7 +297,7 @@ class LaMetricMyDataDIYConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @staticmethod
     def async_get_options_flow(
         config_entry: config_entries.ConfigEntry,
-    ) -> "LaMetricMyDataDIYOptionsFlow":
+    ) -> LaMetricMyDataDIYOptionsFlow:
         """Create the options flow."""
         return LaMetricMyDataDIYOptionsFlow(config_entry)
 
@@ -321,8 +311,9 @@ class LaMetricMyDataDIYConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             try:
                 self._pending_data = {
                     CONF_TITLE: _normalize_title(user_input.get(CONF_TITLE)),
-                    CONF_OUTPUT_PATH: _normalize_output_path(user_input.get(CONF_OUTPUT_PATH)),
-                    CONF_FRAME_COUNT: _coerce_frame_count(user_input.get(CONF_FRAME_COUNT)),
+                    CONF_FRAME_COUNT: _coerce_frame_count(
+                        user_input.get(CONF_FRAME_COUNT)
+                    ),
                 }
                 return await self.async_step_frames()
             except vol.Invalid as err:
@@ -347,7 +338,14 @@ class LaMetricMyDataDIYConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             merged = _merge_frame_settings(defaults, user_input, frame_count)
             title = _normalize_title(merged.get(CONF_TITLE))
-            return self.async_create_entry(title=title, data=merged)
+            webhook_id = webhook.async_generate_id()
+            merged[CONF_WEBHOOK_ID] = webhook_id
+            return self.async_create_entry(
+                title=title,
+                data=merged,
+                description="poll",
+                description_placeholders={"url": _poll_url(self.hass, webhook_id)},
+            )
 
         return self.async_show_form(
             step_id="frames",
@@ -380,9 +378,6 @@ class LaMetricMyDataDIYOptionsFlow(config_entries.OptionsFlow):
                     user_input.get(CONF_TITLE),
                     self._config_entry.title,
                 )
-                self._pending_options[CONF_OUTPUT_PATH] = _normalize_output_path(
-                    user_input.get(CONF_OUTPUT_PATH)
-                )
                 self._pending_options[CONF_FRAME_COUNT] = _coerce_frame_count(
                     user_input.get(CONF_FRAME_COUNT)
                 )
@@ -396,6 +391,9 @@ class LaMetricMyDataDIYOptionsFlow(config_entries.OptionsFlow):
 
         return self.async_show_form(
             step_id="init",
+            description_placeholders={
+                "url": _poll_url(self.hass, self._config_entry.data[CONF_WEBHOOK_ID])
+            },
             data_schema=_general_schema(view_defaults),
             errors=errors,
         )

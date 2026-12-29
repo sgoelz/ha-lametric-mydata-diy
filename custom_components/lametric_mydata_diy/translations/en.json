@@ -1,18 +1,14 @@
 {
   "config": {
     "error": {
-      "output_path_required": "Please enter an output path.",
-      "output_path_must_be_inside_www": "The output path must be inside Home Assistant's www folder.",
-      "output_path_must_end_with_json": "The output path must end with .json.",
       "frame_count_invalid": "The frame count is invalid."
     },
     "step": {
       "user": {
         "title": "General settings",
-        "description": "Configure the feed name, file path and number of frames.",
+        "description": "Choose a name and number of frames. You will receive a private local Poll URL after saving.",
         "data": {
           "title": "Feed name",
-          "output_path": "Feed file path",
           "frame_count": "Number of frames"
         }
       },
@@ -134,22 +130,21 @@
           }
         }
       }
+    },
+    "create_entry": {
+      "poll": "In the LaMetric app, open **My Data DIY** and paste this address into **Poll URL**.\n\n`{url}`\n\nIf it starts with `/api/`, prepend your local Home Assistant address including the port. Treat this URL like a password. It works on the local network without signing in."
     }
   },
   "options": {
     "error": {
-      "output_path_required": "Please enter an output path.",
-      "output_path_must_be_inside_www": "The output path must be inside Home Assistant's www folder.",
-      "output_path_must_end_with_json": "The output path must end with .json.",
       "frame_count_invalid": "The frame count is invalid."
     },
     "step": {
       "init": {
         "title": "General settings",
-        "description": "Adjust the feed name, file path and number of frames.",
+        "description": "In the LaMetric app, open **My Data DIY** and paste this address into **Poll URL**.\n\n`{url}`\n\nIf it starts with `/api/`, prepend your local Home Assistant address including the port. Treat this URL like a password. It works on the local network without signing in.",
         "data": {
           "title": "Feed name",
-          "output_path": "Feed file path",
           "frame_count": "Number of frames"
         }
       },
@@ -305,6 +300,12 @@
         "time": "Current time",
         "raw": "Raw value"
       }
+    }
+  },
+  "issues": {
+    "legacy_feed": {
+      "title": "Update the LaMetric Poll URL for {name}",
+      "description": "Open the integration and select **Configure**. Copy the new address into **My Data DIY → Poll URL** in the LaMetric app.\n\nThe old file no longer updates and may still be readable without authentication. Check these paths in the configuration folder and remove only confirmed obsolete feed files.\n\n`{paths}`"
     }
   }
 }

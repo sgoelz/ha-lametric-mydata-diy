@@ -1,18 +1,14 @@
 {
   "config": {
     "error": {
-      "output_path_required": "Bitte gib einen Ausgabepfad ein.",
-      "output_path_must_be_inside_www": "Der Ausgabepfad muss innerhalb des Home-Assistant-www-Ordners liegen.",
-      "output_path_must_end_with_json": "Der Ausgabepfad muss mit .json enden.",
       "frame_count_invalid": "Die Anzahl aktiver Frames ist ungültig."
     },
     "step": {
       "user": {
         "title": "Allgemeine Einstellungen",
-        "description": "Konfiguriere den Feed-Namen, den Dateipfad und die Anzahl der Frames.",
+        "description": "Wähle einen Namen und die Anzahl der Anzeigen. Nach dem Speichern erhältst du eine eigene lokale Poll-URL.",
         "data": {
           "title": "Feed-Name",
-          "output_path": "Pfad zur Feed-Datei",
           "frame_count": "Anzahl der Frames"
         }
       },
@@ -134,22 +130,21 @@
           }
         }
       }
+    },
+    "create_entry": {
+      "poll": "Öffne in der LaMetric-App **My Data DIY** und kopiere diese Adresse in **Poll URL**.\n\n`{url}`\n\nBeginnt die Adresse mit `/api/`, stelle die lokale Home-Assistant-Adresse einschließlich Port voran. Behandle den Link wie ein Passwort. Er funktioniert im lokalen Netzwerk ohne Anmeldung."
     }
   },
   "options": {
     "error": {
-      "output_path_required": "Bitte gib einen Ausgabepfad ein.",
-      "output_path_must_be_inside_www": "Der Ausgabepfad muss innerhalb des Home-Assistant-www-Ordners liegen.",
-      "output_path_must_end_with_json": "Der Ausgabepfad muss mit .json enden.",
       "frame_count_invalid": "Die Anzahl aktiver Frames ist ungültig."
     },
     "step": {
       "init": {
         "title": "Allgemeine Einstellungen",
-        "description": "Passe den Feed-Namen, den Dateipfad und die Anzahl der Frames an.",
+        "description": "Öffne in der LaMetric-App **My Data DIY** und kopiere diese Adresse in **Poll URL**.\n\n`{url}`\n\nBeginnt die Adresse mit `/api/`, stelle die lokale Home-Assistant-Adresse einschließlich Port voran. Behandle den Link wie ein Passwort. Er funktioniert im lokalen Netzwerk ohne Anmeldung.",
         "data": {
           "title": "Feed-Name",
-          "output_path": "Pfad zur Feed-Datei",
           "frame_count": "Anzahl der Frames"
         }
       },
@@ -305,6 +300,12 @@
         "time": "Aktuelle Uhrzeit",
         "raw": "Rohwert"
       }
+    }
+  },
+  "issues": {
+    "legacy_feed": {
+      "title": "LaMetric Poll-URL für {name} ändern",
+      "description": "Öffne die Integration und wähle **Konfigurieren**. Kopiere die neue Adresse in der LaMetric-App unter **My Data DIY → Poll URL**.\n\nDie alte Datei wird nicht mehr aktualisiert. Sie kann weiterhin ohne Anmeldung lesbar sein. Prüfe diese Pfade im Konfigurationsordner und entferne nur die alten Feed-Dateien, die du identifiziert hast.\n\n`{paths}`"
     }
   }
 }
