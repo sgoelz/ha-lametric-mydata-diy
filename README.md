@@ -77,15 +77,14 @@ address and port that your clock can reach. Keep the entire generated path.
 
 ## Installation
 
-[![Open your Home Assistant instance and add this repository inside HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=sgoelz&repository=ha-lametric-mydata-diy&category=integration)
+### Install through HACS
 
-### HACS
-
-1. Add this repository as a custom repository in HACS.
-2. Select type `Integration`.
-3. Install `LaMetric My Data DIY`.
+1. Open **HACS** in the Home Assistant sidebar.
+2. Search for **LaMetric My Data DIY** and open the integration.
+3. Select **Download** and install the latest stable version.
 4. Restart Home Assistant.
-5. Go to `Settings -> Devices & Services -> Add Integration`.
+5. For a new installation, open **Settings → Devices & services → Add integration**,
+   search for **LaMetric My Data DIY** and select it to start setup.
 
 ### Manual
 
